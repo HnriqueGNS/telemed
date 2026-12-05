@@ -488,3 +488,4 @@ docker-compose.yml
 !docker-compose.yml
 CLAUDE.md
 CLAUDE..md
+.claude/skills/
