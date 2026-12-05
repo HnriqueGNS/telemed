@@ -1,5 +1,5 @@
 ---
-name: nomenclatura-commit-pr
+name: validate-pr
 description: Padrão obrigatório de título e descrição para todo commit e todo pull request no projeto Telemed, no formato "aaaa/mm - release/<nº> - <correção>". Use sempre antes de rodar git commit, gh pr create ou gh pr edit, ou ao escrever/atualizar a mensagem de um commit ou o título e a descrição de um PR, mesmo que o pedido não mencione nomenclatura.
 ---
 
