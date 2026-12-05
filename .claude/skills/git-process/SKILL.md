@@ -117,7 +117,9 @@ seus commits e pelo seu PR.
 - Primeira linha: o título no formato acima.
 - Linha em branco e, em seguida, o corpo: o que foi feito e por quê, em tópicos curtos
   ou um parágrafo. Mencione arquivos ou áreas afetadas quando ajudar.
-- Mantenha no fim as linhas de atribuição (`Co-Authored-By: ...`) que o ambiente pedir.
+- Não inclua linhas de atribuição ao Claude: nada de `Co-Authored-By: Claude ...` no
+  commit nem `Generated with Claude Code` no PR. O Claude não deve aparecer como
+  contribuidor do repositório.
 - Adicione somente os arquivos desta tarefa (`git add <arquivos>`, não `git add .`).
 
 Exemplo:
