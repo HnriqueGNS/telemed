@@ -37,7 +37,13 @@ builder.Services
     })
     .AddEntityFrameworkStores<AppDbContext>()
     .AddDefaultTokenProviders()
+    .AddSignInManager<AppSignInManager>()
     .AddClaimsPrincipalFactory<AppClaimsPrincipalFactory>();
+
+// Revalida o cookie contra o banco a cada minuto: usuário desativado ou com security stamp
+// alterado perde a sessão em até 1 minuto (o padrão do Identity é 30 minutos).
+builder.Services.Configure<SecurityStampValidatorOptions>(o =>
+    o.ValidationInterval = TimeSpan.FromMinutes(1));
 
 builder.Services.ConfigureApplicationCookie(o =>
 {

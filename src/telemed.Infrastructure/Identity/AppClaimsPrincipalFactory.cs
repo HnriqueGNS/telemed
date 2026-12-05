@@ -18,8 +18,10 @@ public class AppClaimsPrincipalFactory : UserClaimsPrincipalFactory<ApplicationU
         if(user.ClinicId is {} clinicId)
         {
             identity.AddClaim(new Claim("clinic_id", clinicId.ToString()));
-            identity.AddClaim(new Claim("two_factor", user.TwoFactorEnabled ? "true" : "false"));
         }
+
+        // Independe da clínica: a policy ClinicalAccess depende deste claim para todo perfil que exige 2FA.
+        identity.AddClaim(new Claim("two_factor", user.TwoFactorEnabled ? "true" : "false"));
         return identity;
     }
 }
