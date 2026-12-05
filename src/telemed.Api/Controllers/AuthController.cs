@@ -236,9 +236,4 @@ public class AuthController(
 
         return NoContent();
     }
-
-    //Endpoint temporário para testar a policy: remover após testes.
-    [Authorize(Policy = SecurityPolicies.ClinicalAccess)]
-    [HttpGet("clinical-check")]
-    public IActionResult ClinicalCheck() => Ok(new { ok = true });
 }

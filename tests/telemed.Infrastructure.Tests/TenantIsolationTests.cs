@@ -1,12 +1,9 @@
-using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using telemed.Application.Abstractions;
 using telemed.Application.Exceptions;
 using telemed.Domain.Entities;
 using telemed.Infrastructure.Persistence;
-using telemed.Infrastructure.Security;
 
 namespace telemed.Infrastructure.Tests;
 
@@ -15,13 +12,7 @@ public sealed class TenantIsolationTests : IDisposable
     private static readonly Guid ClinicA = Guid.Parse("aaaaaaaa-0000-0000-0000-000000000001");
     private static readonly Guid ClinicB = Guid.Parse("bbbbbbbb-0000-0000-0000-000000000002");
 
-    // O modelo do EF é cacheado por tipo de DbContext, junto com o conversor de criptografia:
-    // usar uma única instância evita que contextos diferentes usem chaves diferentes.
-    private static readonly IFieldEncryptor Encryptor = new AesGcmFieldEncryptor(Options.Create(new EncryptionOptions
-    {
-        Key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
-        HmacKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
-    }));
+    private static readonly IFieldEncryptor Encryptor = TestEncryptor.Instance;
 
     private readonly SqliteConnection _connection;
     private readonly DbContextOptions<AppDbContext> _options;
@@ -221,12 +212,5 @@ public sealed class TenantIsolationTests : IDisposable
 
         await using var all = CreateContext(null);
         Assert.Equal(_patientB, (await all.Patients.IgnoreQueryFilters().SingleAsync()).Id);
-    }
-
-    private sealed class FakeCurrentUser(Guid? clinicId) : ICurrentUser
-    {
-        public Guid? UserId => null;
-        public Guid? ClinicId => clinicId;
-        public string? IpAddress => null;
     }
 }
