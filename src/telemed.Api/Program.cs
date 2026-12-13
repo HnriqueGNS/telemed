@@ -1,8 +1,11 @@
-﻿using System.Threading.RateLimiting;
+﻿using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
+using telemed.Api.Configuration;
 using telemed.Api.Services;
 using telemed.Application.Abstractions;
 using telemed.Domain.Entities;
@@ -26,6 +29,14 @@ builder.Services.AddSingleton<IFieldEncryptor, AesGcmFieldEncryptor>();
 
 builder.Services.AddDbContext<AppDbContext>(o =>
     o.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+
+// Chaves do cookie de sessão no banco, cifradas com a chave dos campos sensíveis: sobrevivem a reinícios
+// e a novos containers, e valem para todas as instâncias da API.
+builder.Services.AddDataProtection()
+    .SetApplicationName("telemed")
+    .PersistKeysToDbContext<AppDbContext>();
+builder.Services.AddOptions<KeyManagementOptions>()
+    .Configure<IFieldEncryptor>((o, encryptor) => o.XmlEncryptor = new FieldEncryptorXmlEncryptor(encryptor));
 
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole<Guid>>(o =>
@@ -59,36 +70,37 @@ builder.Services.ConfigureApplicationCookie(o =>
     o.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = 403; return Task.CompletedTask; };
 });
 
-builder.Services.AddRateLimiter(o =>
-{
-    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    o.AddPolicy("auth", http => RateLimitPartition.GetFixedWindowLimiter(
-        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions
-        {
-            PermitLimit = 10,
-            Window = TimeSpan.FromMinutes(1)
-        }));
-});
+builder.Services.AddTelemedForwardedHeaders();
+builder.Services.AddTelemedRateLimiting();
+builder.Services.AddTelemedCors();
 
 builder.Services.AddAuthorization(o => o.AddPolicy(SecurityPolicies.ClinicalAccess, p => p
     .RequireAuthenticatedUser()
     .RequireAssertion(ctx =>
         !SecurityPolicies.TwoFactorRoles.Any(ctx.User.IsInRole)
         || ctx.User.HasClaim("two_factor", "true"))));
-        
+
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<AppDbContext>("database");
+
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
-builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
-    .WithOrigins("http://localhost:5173")
-    .AllowCredentials().AllowAnyHeader().AllowAnyMethod()));
-
 var app = builder.Build();
+
+// Falha na subida se as chaves de criptografia não estiverem configuradas.
 app.Services.GetRequiredService<IFieldEncryptor>();
 
 using (var scope = app.Services.CreateScope())
 {
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+    // Para containers: aplica as migrations pendentes ao subir. Desligado por padrão.
+    if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+    {
+        await db.Database.MigrateAsync();
+    }
+
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
     foreach (var role in Roles.All)
         if (!await roleManager.RoleExistsAsync(role))
@@ -96,7 +108,6 @@ using (var scope = app.Services.CreateScope())
 
     if (app.Environment.IsDevelopment())
     {
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var demoId = Guid.Parse("11111111-1111-1111-1111-111111111111");
         if (!await db.Clinics.AnyAsync(c => c.Id == demoId))
         {
@@ -106,14 +117,34 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-if (app.Environment.IsDevelopment()) app.MapOpenApi();
-else app.UseHttpsRedirection();
+// Primeiro de tudo: o IP e o esquema reais do cliente valem para o restante do pipeline.
+app.UseForwardedHeaders();
+app.UseSecurityHeaders();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+else
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
 
 app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+
+// Responde 503 se o banco não estiver acessível; não expõe detalhes do erro.
+app.MapHealthChecks("/health", new HealthCheckOptions
+{
+    ResponseWriter = (ctx, report) => ctx.Response.WriteAsJsonAsync(
+        new { status = report.Status == HealthStatus.Healthy ? "ok" : "unhealthy" })
+});
 
 app.Run();
+
+/// <summary>Exposto para os testes de integração (WebApplicationFactory).</summary>
+public partial class Program;

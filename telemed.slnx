@@ -6,6 +6,7 @@
     <Project Path="src/telemed.Infrastructure/telemed.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/telemed.Api.Tests/telemed.Api.Tests.csproj" />
     <Project Path="tests/telemed.Infrastructure.Tests/telemed.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>

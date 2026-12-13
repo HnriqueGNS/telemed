@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restaurar
+        run: dotnet restore telemed.slnx
+
+      - name: Compilar
+        run: dotnet build telemed.slnx -c Release --no-restore
+
+      - name: Testar
+        run: dotnet test telemed.slnx -c Release --no-build
+
+      - name: Pacotes com vulnerabilidade conhecida
+        run: |
+          dotnet list telemed.slnx package --vulnerable --include-transitive | tee vulneraveis.txt
+          if grep -q "has the following vulnerable packages" vulneraveis.txt; then
+            echo "::error::Há pacotes com vulnerabilidade conhecida."
+            exit 1
+          fi
+
+      - name: Migrations em dia com o modelo
+        env:
+          # Chaves descartáveis: o comando só monta o modelo do EF, não acessa banco nem dados.
+          Encryption__Key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          Encryption__HmacKey: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.16
+          dotnet ef migrations has-pending-model-changes --project src/telemed.Infrastructure --startup-project src/telemed.Api --configuration Release --no-build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir a imagem da API
+        run: docker build -t telemed-api:ci .

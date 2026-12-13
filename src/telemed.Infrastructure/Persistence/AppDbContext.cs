@@ -1,4 +1,5 @@
 using System.Reflection;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,7 @@ using telemed.Infrastructure.Security;
 
 namespace telemed.Infrastructure.Persistence;
 
-public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetCore.Identity.IdentityRole<Guid>, Guid>
+public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetCore.Identity.IdentityRole<Guid>, Guid>, IDataProtectionKeyContext
 {
     private static readonly MethodInfo ConfigureTenantEntityMethod =
         typeof(AppDbContext).GetMethod(nameof(ConfigureTenantEntity), BindingFlags.NonPublic | BindingFlags.Instance)!;
@@ -32,21 +33,25 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetC
     public DbSet<Doctor> Doctors => Set<Doctor>();
     public DbSet<Consent> Consents => Set<Consent>();
 
+    /// <summary>Chaves do cookie de sessão, cifradas com a chave dos campos sensíveis (FieldEncryptorXmlEncryptor).</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         base.OnModelCreating(b);
 
         var encrypted = new EncryptedStringConverter(_encryptor);
+        var encryptedNullable = new NullableEncryptedStringConverter(_encryptor);
 
         b.Entity<Patient>().HasIndex(p => p.UserId).IsUnique();
         b.Entity<Patient>().HasIndex(p => new { p.ClinicId, p.CpfHash }).IsUnique();
         b.Entity<Patient>().Property(p => p.Cpf).HasConversion(encrypted);
-        b.Entity<Patient>().Property(p => p.Phone).HasConversion(encrypted);
+        b.Entity<Patient>().Property(p => p.Phone).HasConversion(encryptedNullable);
 
         b.Entity<Doctor>().HasIndex(d => new { d.Crm, d.CrmState }).IsUnique();
         b.Entity<Consent>().HasIndex(c => new { c.UserId, c.Type });
 
-        b.Entity<IdentityUserToken<Guid>>().Property(t => t.Value).HasConversion(encrypted);
+        b.Entity<IdentityUserToken<Guid>>().Property(t => t.Value).HasConversion(encryptedNullable);
 
         // Isolamento entre as clínicas: aplicado a toda entidade ITenantEntity, inclusive às futuras.
         foreach (var entityType in b.Model.GetEntityTypes()

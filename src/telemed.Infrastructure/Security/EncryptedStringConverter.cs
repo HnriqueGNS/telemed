@@ -10,3 +10,12 @@ public class EncryptedStringConverter : ValueConverter<string, string>
     {
     }
 }
+
+/// <summary>Para colunas que aceitam nulo: o EF não chama o conversor com nulo, então os valores chegam preenchidos.</summary>
+public class NullableEncryptedStringConverter : ValueConverter<string?, string?>
+{
+    public NullableEncryptedStringConverter(IFieldEncryptor encryptor)
+        : base(v => encryptor.Encrypt(v!), v => encryptor.Decrypt(v!))
+    {
+    }
+}
