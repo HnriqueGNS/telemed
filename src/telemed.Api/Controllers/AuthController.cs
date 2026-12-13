@@ -162,13 +162,19 @@ public class AuthController(
             return Conflict(new {error = "O 2FA já está ativo." });
         }
 
-        await users.ResetAuthenticatorKeyAsync(user);
-        var key = await users.GetAuthenticatorKeyAsync(user);
+        // Reaproveita a chave pendente: um QR code já escaneado continua valendo se a pessoa sair e entrar de novo.
+        var (key, created) = await users.GetOrCreateAuthenticatorKeyAsync(user);
+        if (created)
+        {
+            // Criar a chave troca o security stamp; sem renovar o cookie, a sessão cairia na próxima revalidação
+            // (a cada 1 minuto) e o 2fa/enable responderia 401.
+            await signIn.RefreshSignInAsync(user);
+        }
 
         return Ok(new
         {
-            sharedKey = FormatKey(key!),
-            otpauthUri = BuildUri(user.Email!, key!)
+            sharedKey = FormatKey(key),
+            otpauthUri = BuildUri(user.Email!, key)
         });
     }
 

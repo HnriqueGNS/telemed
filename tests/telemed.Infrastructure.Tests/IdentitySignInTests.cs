@@ -132,4 +132,57 @@ public sealed class IdentitySignInTests : IAsyncLifetime
         Assert.Equal(ClinicA.ToString(), principal.FindFirstValue("clinic_id"));
         Assert.Equal("true", principal.FindFirstValue("two_factor"));
     }
+
+    [Fact]
+    public async Task Chave_do_autenticador_e_criada_na_primeira_vez()
+    {
+        var user = await CreateUserAsync(ClinicA);
+        var stampAntes = await Users.GetSecurityStampAsync(user);
+
+        var (key, created) = await Users.GetOrCreateAuthenticatorKeyAsync(user);
+
+        Assert.True(created);
+        Assert.False(string.IsNullOrEmpty(key));
+        Assert.NotEqual(stampAntes, await Users.GetSecurityStampAsync(user));
+    }
+
+    [Fact]
+    public async Task Chave_pendente_e_reaproveitada_sem_trocar_o_security_stamp()
+    {
+        var user = await CreateUserAsync(ClinicA);
+        var (primeira, _) = await Users.GetOrCreateAuthenticatorKeyAsync(user);
+        var principal = await ClaimsFactory.CreateAsync(user);
+
+        var (segunda, created) = await Users.GetOrCreateAuthenticatorKeyAsync(user);
+
+        Assert.False(created);
+        Assert.Equal(primeira, segunda);
+        // A sessão emitida depois da primeira chave continua válida: o QR code já escaneado segue valendo.
+        Assert.Equal(user.Id, (await SignIn.ValidateSecurityStampAsync(principal))?.Id);
+    }
+
+    [Fact]
+    public async Task Criar_a_chave_derruba_a_sessao_antiga_que_nao_for_renovada()
+    {
+        var user = await CreateUserAsync(ClinicA);
+        var principalAntigo = await ClaimsFactory.CreateAsync(user);
+
+        await Users.GetOrCreateAuthenticatorKeyAsync(user);
+
+        // Por isso o 2fa/setup chama RefreshSignInAsync quando cria a chave.
+        Assert.Null(await SignIn.ValidateSecurityStampAsync(principalAntigo));
+    }
+
+    [Fact]
+    public async Task Depois_de_resetar_a_chave_uma_nova_e_devolvida()
+    {
+        var user = await CreateUserAsync(ClinicA);
+        var (antiga, _) = await Users.GetOrCreateAuthenticatorKeyAsync(user);
+
+        await Users.ResetAuthenticatorKeyAsync(user); // o que o 2fa/disable faz
+
+        var (nova, created) = await Users.GetOrCreateAuthenticatorKeyAsync(user);
+        Assert.False(created);
+        Assert.NotEqual(antiga, nova);
+    }
 }
