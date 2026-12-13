@@ -20,7 +20,7 @@ Oferecer uma base sólida para clínicas e profissionais de saúde com:
 | Backend | ASP.NET Core (.NET 10), Entity Framework Core |
 | Banco de dados | PostgreSQL 16 |
 | Autenticação | ASP.NET Core Identity (cookie HttpOnly, 2FA por TOTP planejado) |
-| Front-end | React + TypeScript + Vite |
+| Front-end | React + TypeScript + Vite, no repositório [telemed-web](https://github.com/HnriqueGNS/telemed-web) |
 | Infraestrutura local | Docker Compose |
 | Logs | Serilog |
 
@@ -34,12 +34,13 @@ src/
   telemed.Application/     Casos de uso e abstrações
   telemed.Domain/          Entidades e regras de domínio
   telemed.Infrastructure/  EF Core, Identity, integrações
-web/                       Front-end React
 ```
+
+O front-end fica em um repositório separado: [telemed-web](https://github.com/HnriqueGNS/telemed-web).
 
 ## Como rodar localmente
 
-**Pré-requisitos:** .NET SDK 10, Docker Desktop, Node 20+ e Git.
+**Pré-requisitos:** .NET SDK 10, Docker Desktop e Git.
 
 ```powershell
 # 1. Subir o PostgreSQL
@@ -55,13 +56,14 @@ dotnet run --project src/telemed.Api
 
 A API sobe em `http://localhost:5142`. Verifique em `/health`.
 
-Para o front-end:
+Para o front-end, clone o [telemed-web](https://github.com/HnriqueGNS/telemed-web) (precisa de Node 20+) e, com a API rodando:
 
 ```powershell
-cd web
 npm install
 npm run dev
 ```
+
+O front sobe em `http://localhost:5173`, única origem liberada no CORS da API, e encaminha `/api` para a porta 5142.
 
 ## Roadmap
 
