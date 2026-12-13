@@ -65,9 +65,11 @@ public sealed class AesGcmFieldEncryptor : IFieldEncryptor
     }
     public string Decrypt(string value)
     {
+        // Valor sem o prefixo foi gravado sem passar pela criptografia (por exemplo, direto no banco):
+        // falha em vez de devolvê-lo como se estivesse protegido.
         if(!value.StartsWith(Prefix, StringComparison.Ordinal))
         {
-            return value;
+            throw new CryptographicException("Valor sem criptografia em um campo protegido.");
         }
 
         var payload = Convert.FromBase64String(value[Prefix.Length..]);

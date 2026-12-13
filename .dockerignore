@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/*.user
+.git/
+.github/
+.vs/
+.vscode/
+.claude/
+tests/
+.env
+.env.*
+CLAUDE.local.md
+docker-compose.yml
+Dockerfile
+README.md

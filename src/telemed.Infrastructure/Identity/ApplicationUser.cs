@@ -5,7 +5,7 @@ namespace telemed.Infrastructure.Identity
     public class ApplicationUser : IdentityUser<Guid>
     {
         public Guid? ClinicId { get; set; }
-        public string FullName { get; set; }
+        public string FullName { get; set; } = default!;
         public bool IsActive { get; set; } = true;
     }
     public static class Roles

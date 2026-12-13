@@ -9,6 +9,28 @@ services:
       - "5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U telemed -d telemed"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # API em container, opcional: docker compose --profile api up -d
+  # Precisa de ENCRYPTION_KEY e ENCRYPTION_HMAC_KEY no .env (as mesmas da API local, se usar o mesmo banco).
+  api:
+    profiles: ["api"]
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${API_ENVIRONMENT:-Development}
+      ConnectionStrings__Default: Host=db;Port=5432;Database=telemed;Username=telemed;Password=${POSTGRES_PASSWORD}
+      Encryption__Key: ${ENCRYPTION_KEY:-}
+      Encryption__HmacKey: ${ENCRYPTION_HMAC_KEY:-}
+      Database__MigrateOnStartup: "true"
+    ports:
+      - "5142:8080"
 
 volumes:
   db_data:

@@ -63,7 +63,36 @@ npm install
 npm run dev
 ```
 
-O front sobe em `http://localhost:5173`, única origem liberada no CORS da API, e encaminha `/api` para a porta 5142.
+O front sobe em `http://localhost:5173`, a origem liberada no CORS em desenvolvimento, e encaminha `/api` para a porta 5142.
+
+### Testes
+
+```powershell
+dotnet test telemed.slnx
+```
+
+Os testes usam SQLite em memória e não precisam do Docker. Os de `tests/telemed.Api.Tests` sobem a API inteira (`WebApplicationFactory`), com o mesmo pipeline de produção: HTTPS, HSTS, cookie `Secure`, CORS, proxy e limite de requisições. O CI (`.github/workflows/ci.yml`) roda build, testes, checagem de pacotes vulneráveis e de migrations pendentes, e constrói a imagem Docker.
+
+### API em container (opcional)
+
+```powershell
+docker compose --profile api up -d --build
+```
+
+Sobe a API na porta 5142, no lugar do `dotnet run`, e aplica as migrations ao subir. Precisa de `ENCRYPTION_KEY` e `ENCRYPTION_HMAC_KEY` no `.env` (veja o `.env.example`). Se usar o mesmo banco da API local, use as mesmas chaves: com outras, os dados já criptografados ficam ilegíveis.
+
+### Configuração
+
+| Chave | Para quê |
+|---|---|
+| `ConnectionStrings:Default` | Conexão com o PostgreSQL |
+| `Encryption:Key` e `Encryption:HmacKey` | Chaves AES-GCM e HMAC (32 bytes em Base64) dos campos sensíveis e das chaves de sessão |
+| `Cors:AllowedOrigins` | Origens do front liberadas para chamadas com cookie; vazio recusa outras origens |
+| `ForwardedHeaders:KnownProxies` e `KnownNetworks` | Proxies confiáveis cujo `X-Forwarded-For` é aceito; sem eles, vale o IP da conexão |
+| `RateLimiting:Auth:PermitLimit` e `WindowSeconds` | Limite por IP nas ações que recebem senha ou código (padrão: 10 por 60 s) |
+| `Database:MigrateOnStartup` | Aplica as migrations ao subir (usado no container) |
+
+Em desenvolvimento, guarde a conexão e as chaves com `dotnet user-secrets` no projeto `src/telemed.Api`; em container, use variáveis de ambiente (`Encryption__Key`, `Cors__AllowedOrigins__0` etc.). As chaves de sessão (Data Protection) ficam na tabela `DataProtectionKeys`, cifradas com `Encryption:Key`.
 
 ## Roadmap
 

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using telemed.Api.Configuration;
 using telemed.Api.Contracts;
 using telemed.Infrastructure.Identity;
 using telemed.Infrastructure.Persistence;
@@ -11,7 +12,6 @@ namespace telemed.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-[EnableRateLimiting("auth")]
 public class AuthController(
     UserManager<ApplicationUser> users,
     SignInManager<ApplicationUser> signIn,
@@ -27,6 +27,7 @@ public class AuthController(
         $"otpauth://totp/{Uri.EscapeDataString(Issuer)}:{Uri.EscapeDataString(email)}" +
         $"?secret={key}&issuer={Uri.EscapeDataString(Issuer)}&digits=6";
 
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterRequest req)
     {
@@ -50,6 +51,7 @@ public class AuthController(
         return StatusCode(StatusCodes.Status201Created, new { user.Id });
     }
 
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginRequest req)
     {
@@ -83,6 +85,7 @@ public class AuthController(
         return Unauthorized(new { error = "Credenciais inválidas." });
     }
 
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
     [HttpPost("login-2fa")]
     public async Task<IActionResult> LoginTwoFactor(TwoFactorCodeRequest req)
     {
@@ -101,6 +104,7 @@ public class AuthController(
         return Unauthorized(new { error = "Código inválido." });
     }
 
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
     [HttpPost("login-2fa-recovery")]
     public async Task<IActionResult> LoginRecovery(RecoveryCodeRequest req)
     {
@@ -179,6 +183,7 @@ public class AuthController(
     }
 
     [Authorize]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
     [HttpPost("2fa/enable")]
     public async Task<IActionResult> TwoFactorEnable(TwoFactorCodeRequest req)
     {
@@ -208,6 +213,7 @@ public class AuthController(
         return Ok(new { recoveryCodes = codes });
     }
     [Authorize]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
     [HttpPost("2fa/disable")]
     public async Task<IActionResult> TwoFactorDisable(TwoFactorDisableRequest req)
     {
