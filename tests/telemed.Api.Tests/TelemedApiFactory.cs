@@ -9,8 +9,10 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using telemed.Application.Abstractions;
+using telemed.Application.Email;
 using telemed.Infrastructure.Persistence;
 using telemed.Infrastructure.Security;
 
@@ -39,6 +41,9 @@ public sealed class TelemedApiFactory : WebApplicationFactory<Program>
 
     public SqliteConnection Connection => _connection;
 
+    /// <summary>E-mails "enviados" pela API, no lugar do provedor de arquivo.</summary>
+    public CaixaDeEmails Emails { get; } = new();
+
     public TelemedApiFactory(Dictionary<string, string?>? settings = null, SqliteConnection? sharedConnection = null)
     {
         _settings = new Dictionary<string, string?>
@@ -48,7 +53,9 @@ public sealed class TelemedApiFactory : WebApplicationFactory<Program>
             ["ConnectionStrings:Default"] = "Host=nao-usado",
             ["RateLimiting:Auth:PermitLimit"] = "1000",
             ["Cors:AllowedOrigins:0"] = FrontOrigin,
-            ["https_port"] = "443"
+            ["https_port"] = "443",
+            ["Email:Provider"] = "File",
+            ["Email:LinkBaseUrl"] = FrontOrigin
         };
         foreach (var (key, value) in settings ?? [])
         {
@@ -90,6 +97,9 @@ public sealed class TelemedApiFactory : WebApplicationFactory<Program>
                 services.Remove(descriptor);
             }
             services.AddDbContext<AppDbContext>(o => o.UseSqlite(_connection));
+
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(Emails);
 
             if (RemoteIp is not null)
             {
@@ -133,5 +143,22 @@ public sealed class TelemedApiFactory : WebApplicationFactory<Program>
             });
             next(app);
         };
+    }
+}
+
+/// <summary>Guarda as mensagens em memória para os testes lerem o link.</summary>
+public sealed class CaixaDeEmails : IEmailSender
+{
+    private readonly System.Collections.Concurrent.ConcurrentQueue<EmailMessage> _mensagens = new();
+
+    public IReadOnlyList<EmailMessage> Todas => _mensagens.ToList();
+
+    public IReadOnlyList<EmailMessage> Para(string email) =>
+        _mensagens.Where(m => string.Equals(m.To, email, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    public Task SendAsync(EmailMessage message, CancellationToken ct = default)
+    {
+        _mensagens.Enqueue(message);
+        return Task.CompletedTask;
     }
 }

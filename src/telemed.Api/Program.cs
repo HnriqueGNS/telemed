@@ -13,6 +13,7 @@ using telemed.Application.Consents;
 using telemed.Domain.Entities;
 using telemed.Infrastructure.Auditing;
 using telemed.Infrastructure.Consents;
+using telemed.Infrastructure.Email;
 using telemed.Infrastructure.Identity;
 using telemed.Infrastructure.Persistence;
 using telemed.Infrastructure.Security;
@@ -34,6 +35,10 @@ builder.Services.AddSingleton<IFieldEncryptor, AesGcmFieldEncryptor>();
 builder.Services.AddDbContext<AppDbContext>(o =>
     o.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
+builder.Services.AddScoped<IUserConfirmation<ApplicationUser>, PatientEmailConfirmation>();
+builder.Services.AddTelemedEmail(builder.Configuration, builder.Environment);
+builder.Services.AddScoped<AccountEmails>();
+
 builder.Services.AddScoped<IAuditLog, AuditLog>();
 builder.Services.AddScoped<IConsentService, ConsentService>();
 
@@ -52,9 +57,13 @@ builder.Services
         o.Lockout.MaxFailedAccessAttempts = 5;
         o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
         o.User.RequireUniqueEmail = true;
+        // A regra de quem precisa confirmar o e-mail (só o paciente) fica em PatientEmailConfirmation.
+        o.SignIn.RequireConfirmedAccount = true;
+        o.Tokens.PasswordResetTokenProvider = PasswordResetTokenProvider.ProviderName;
     })
     .AddEntityFrameworkStores<AppDbContext>()
     .AddDefaultTokenProviders()
+    .AddTokenProvider<PasswordResetTokenProvider>(PasswordResetTokenProvider.ProviderName)
     .AddSignInManager<AppSignInManager>()
     .AddClaimsPrincipalFactory<AppClaimsPrincipalFactory>();
 
@@ -97,6 +106,8 @@ var app = builder.Build();
 
 // Falha na subida se as chaves de criptografia não estiverem configuradas.
 app.Services.GetRequiredService<IFieldEncryptor>();
+// Idem para o envio de e-mail (provedor e endereço dos links).
+app.Services.GetRequiredService<telemed.Application.Email.IEmailSender>();
 
 using (var scope = app.Services.CreateScope())
 {
