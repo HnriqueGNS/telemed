@@ -30,4 +30,7 @@ public static class AuditActions
     public const string ConsentAccepted = "consent.accepted";
     public const string ConsentRevoked = "consent.revoked";
     public const string TermsPublished = "terms.published";
+    public const string EmailConfirmed = "auth.email_confirmed";
+    public const string PasswordResetRequested = "auth.password_reset_requested";
+    public const string PasswordReset = "auth.password_reset";
 }

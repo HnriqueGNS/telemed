@@ -5,6 +5,9 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using telemed.Api.Configuration;
 using telemed.Api.Contracts;
+using telemed.Api.Services;
+using telemed.Application.Abstractions;
+using telemed.Application.Auditing;
 using telemed.Application.Consents;
 using telemed.Infrastructure.Identity;
 using telemed.Infrastructure.Persistence;
@@ -17,7 +20,11 @@ public class AuthController(
     UserManager<ApplicationUser> users,
     SignInManager<ApplicationUser> signIn,
     AppDbContext db,
-    IConsentService consents) : ControllerBase
+    IConsentService consents,
+    IAuditLog audit,
+    AccountEmails emails,
+    ICurrentUser currentUser,
+    ILogger<AuthController> logger) : ControllerBase
 {
     private const string Issuer = "Telemed";
 
@@ -74,6 +81,9 @@ public class AuthController(
         }
 
         await tx.CommitAsync();
+
+        // Depois do commit: uma falha no envio não desfaz a conta, e a pessoa pode pedir o reenvio.
+        await emails.SendEmailConfirmationAsync(user, await users.GenerateEmailConfirmationTokenAsync(user));
         return StatusCode(StatusCodes.Status201Created, new { user.Id });
     }
 
@@ -108,7 +118,149 @@ public class AuthController(
                 new { error = "Conta temporariamente bloqueada. Tente mais tarde." });
         }
 
+        if (result.IsNotAllowed && !await users.IsEmailConfirmedAsync(user))
+        {
+            // O Identity recusa antes de conferir a senha e o bloqueio. Só revela que falta confirmar o e-mail
+            // para quem acertou a senha fora do bloqueio; um erro conta para o bloqueio, como no login normal.
+            if (await users.IsLockedOutAsync(user))
+            {
+                return StatusCode(StatusCodes.Status423Locked,
+                    new { error = "Conta temporariamente bloqueada. Tente mais tarde." });
+            }
+
+            if (await users.CheckPasswordAsync(user, req.Password))
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new
+                {
+                    error = "Confirme seu e-mail para entrar. Enviamos um link para a sua caixa de entrada.",
+                    requiresEmailConfirmation = true
+                });
+            }
+
+            await users.AccessFailedAsync(user);
+        }
+
         return Unauthorized(new { error = "Credenciais inválidas." });
+    }
+
+    private const string NeutralEmailMessage =
+        "Se houver uma conta com este e-mail, enviaremos as instruções em instantes. Confira também a caixa de spam.";
+
+    private const string InvalidLinkMessage = "Este link é inválido ou expirou. Peça um novo link.";
+
+    /// <summary>Reenvia o link de confirmação. Responde igual exista a conta ou não.</summary>
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    [HttpPost("email/resend")]
+    public async Task<IActionResult> ResendConfirmation(EmailRequest req)
+    {
+        var user = await users.FindByEmailAsync(req.Email);
+        if (user is { IsActive: true } && !await users.IsEmailConfirmedAsync(user))
+        {
+            await emails.SendEmailConfirmationAsync(user, await users.GenerateEmailConfirmationTokenAsync(user));
+        }
+
+        return Accepted(new { message = NeutralEmailMessage });
+    }
+
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    [HttpPost("email/confirm")]
+    public async Task<IActionResult> ConfirmEmail(ConfirmEmailRequest req)
+    {
+        var user = await users.FindByIdAsync(req.UserId.ToString());
+        var token = AccountEmails.DecodeToken(req.Token);
+        if (user is null || token is null)
+        {
+            return BadRequest(new { error = InvalidLinkMessage, invalidLink = true });
+        }
+
+        if (await users.IsEmailConfirmedAsync(user))
+        {
+            return Ok(new { ok = true });
+        }
+
+        var result = await users.ConfirmEmailAsync(user, token);
+        if (!result.Succeeded)
+        {
+            return BadRequest(new { error = InvalidLinkMessage, invalidLink = true });
+        }
+
+        await AuditForUserAsync(user, AuditActions.EmailConfirmed);
+        return Ok(new { ok = true });
+    }
+
+    /// <summary>"Esqueci minha senha": envia o link de 30 min. Responde igual exista a conta ou não.</summary>
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    [HttpPost("password/forgot")]
+    public async Task<IActionResult> ForgotPassword(EmailRequest req)
+    {
+        var user = await users.FindByEmailAsync(req.Email);
+        if (user is { IsActive: true })
+        {
+            await emails.SendPasswordResetAsync(user, await users.GeneratePasswordResetTokenAsync(user));
+            await AuditForUserAsync(user, AuditActions.PasswordResetRequested);
+        }
+
+        return Accepted(new { message = NeutralEmailMessage });
+    }
+
+    /// <summary>
+    /// Troca a senha pelo link. Renova o security stamp (as outras sessões caem em até 1 minuto e o link
+    /// não vale de novo) e não mexe no 2FA (decisão 6 da spec).
+    /// </summary>
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    [HttpPost("password/reset")]
+    public async Task<IActionResult> ResetPassword(ResetPasswordRequest req)
+    {
+        var user = await users.FindByIdAsync(req.UserId.ToString());
+        var token = AccountEmails.DecodeToken(req.Token);
+        if (user is not { IsActive: true } || token is null)
+        {
+            return BadRequest(new { error = InvalidLinkMessage, invalidLink = true });
+        }
+
+        var result = await users.ResetPasswordAsync(user, token, req.NewPassword);
+        if (!result.Succeeded)
+        {
+            return result.Errors.Any(e => e.Code == "InvalidToken")
+                ? BadRequest(new { error = InvalidLinkMessage, invalidLink = true })
+                : BadRequest(new { error = "A nova senha não atende aos requisitos." });
+        }
+
+        // Quem abriu o link recebido por e-mail provou que controla a caixa de entrada.
+        if (!user.EmailConfirmed)
+        {
+            user.EmailConfirmed = true;
+        }
+
+        // Um bloqueio por senhas erradas não deve impedir o acesso com a senha nova.
+        user.AccessFailedCount = 0;
+        user.LockoutEnd = null;
+        await users.UpdateAsync(user);
+
+        await AuditForUserAsync(user, AuditActions.PasswordReset);
+        return Ok(new { ok = true });
+    }
+
+    /// <summary>Auditoria de ações sem login: a clínica vem da conta, não do cookie.</summary>
+    private async Task AuditForUserAsync(ApplicationUser user, string action)
+    {
+        if (user.ClinicId is not { } clinicId)
+        {
+            return;
+        }
+
+        // Quem abre o link logado em outra clínica não pode abrir o escopo desta: a ação vale, sem o registro.
+        if (currentUser.ClinicId is { } logada && logada != clinicId)
+        {
+            logger.LogWarning("Ação {Action} sem auditoria: sessão de outra clínica no navegador", action);
+            return;
+        }
+
+        using (db.UseClinicScope(clinicId))
+        {
+            audit.Record(action, "User", user.Id, actorUserId: user.Id);
+            await db.SaveChangesAsync();
+        }
     }
 
     [EnableRateLimiting(RateLimitPolicies.Auth)]

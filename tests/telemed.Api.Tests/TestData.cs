@@ -38,8 +38,12 @@ internal static class TestData
         return clinic.Id;
     }
 
-    /// <summary>Cadastra pela API (como paciente) e, se pedido, troca o perfil direto pelo UserManager.</summary>
-    public static async Task<string> CadastrarAsync(TelemedApiFactory factory, HttpClient client, string? perfil = null, Guid? clinicId = null)
+    /// <summary>
+    /// Cadastra pela API (como paciente), confirma o e-mail direto pelo UserManager (o fluxo do link tem
+    /// testes próprios) e, se pedido, troca o perfil.
+    /// </summary>
+    public static async Task<string> CadastrarAsync(
+        TelemedApiFactory factory, HttpClient client, string? perfil = null, Guid? clinicId = null, bool confirmarEmail = true)
     {
         var clinica = clinicId ?? await CriarClinicaAsync(factory);
         var email = $"usuario.{Guid.NewGuid():N}@exemplo.test";
@@ -47,13 +51,19 @@ internal static class TestData
             new { fullName = "Usuário Teste", email, password = Senha, clinicId = clinica, termsVersion = VersaoTermos });
         Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
 
+        using var scope = factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = (await users.FindByEmailAsync(email))!;
+        if (confirmarEmail)
+        {
+            user.EmailConfirmed = true;
+            await users.UpdateAsync(user);
+        }
+
         if (perfil is not null)
         {
-            using var scope = factory.Services.CreateScope();
-            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            var user = await users.FindByEmailAsync(email);
-            await users.RemoveFromRoleAsync(user!, Roles.Patient);
-            await users.AddToRoleAsync(user!, perfil);
+            await users.RemoveFromRoleAsync(user, Roles.Patient);
+            await users.AddToRoleAsync(user, perfil);
         }
 
         return email;

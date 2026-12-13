@@ -21,5 +21,18 @@ public record TwoFactorDisableRequest(
     [Required] string Password,
     [Required, StringLength(10, MinimumLength = 6)] string Code);
 
+public record EmailRequest(
+    [Required, EmailAddress, StringLength(256)] string Email);
+
+/// <param name="Token">Como veio no link (Base64 URL).</param>
+public record ConfirmEmailRequest(
+    Guid UserId,
+    [Required, StringLength(2048)] string Token);
+
+public record ResetPasswordRequest(
+    Guid UserId,
+    [Required, StringLength(2048)] string Token,
+    [Required, StringLength(128)] string NewPassword);
+
 public record RecoveryCodeRequest(
     [Required, StringLength(20, MinimumLength = 8)] string RecoveryCode);
