@@ -8,7 +8,11 @@ using Serilog;
 using telemed.Api.Configuration;
 using telemed.Api.Services;
 using telemed.Application.Abstractions;
+using telemed.Application.Auditing;
+using telemed.Application.Consents;
 using telemed.Domain.Entities;
+using telemed.Infrastructure.Auditing;
+using telemed.Infrastructure.Consents;
 using telemed.Infrastructure.Identity;
 using telemed.Infrastructure.Persistence;
 using telemed.Infrastructure.Security;
@@ -29,6 +33,9 @@ builder.Services.AddSingleton<IFieldEncryptor, AesGcmFieldEncryptor>();
 
 builder.Services.AddDbContext<AppDbContext>(o =>
     o.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+
+builder.Services.AddScoped<IAuditLog, AuditLog>();
+builder.Services.AddScoped<IConsentService, ConsentService>();
 
 // Chaves do cookie de sessão no banco, cifradas com a chave dos campos sensíveis: sobrevivem a reinícios
 // e a novos containers, e valem para todas as instâncias da API.
@@ -113,6 +120,20 @@ using (var scope = app.Services.CreateScope())
         {
             db.Clinics.Add(new Clinic { Id = demoId, Name = "Clínica Demo" });
             await db.SaveChangesAsync();
+        }
+
+        // Sem termos publicados não há cadastro de paciente: a clínica demo ganha um texto de exemplo.
+        using (db.UseClinicScope(demoId))
+        {
+            if (!await db.TermsVersions.AnyAsync())
+            {
+                db.TermsVersions.Add(new TermsVersion
+                {
+                    Version = "1.0",
+                    Content = "Texto de exemplo para desenvolvimento. Substitua pelos Termos de Uso e pela Política de Privacidade aprovados pela clínica."
+                });
+                await db.SaveChangesAsync();
+            }
         }
     }
 }

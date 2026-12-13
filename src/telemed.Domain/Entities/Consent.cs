@@ -12,4 +12,11 @@ public class Consent : ITenantEntity
     public DateTime GrantedAt { get; set; } = DateTime.UtcNow;
     public DateTime? RevokedAt { get; set; }
     public string? IpAddress { get; set; }
+    public string? RevokedIpAddress { get; set; }
+}
+
+public static class ConsentTypes
+{
+    /// <summary>Aceite dos Termos de Uso e da Política de Privacidade da clínica.</summary>
+    public const string Terms = "terms";
 }

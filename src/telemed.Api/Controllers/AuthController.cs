@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using telemed.Api.Configuration;
 using telemed.Api.Contracts;
+using telemed.Application.Consents;
 using telemed.Infrastructure.Identity;
 using telemed.Infrastructure.Persistence;
 
@@ -15,7 +16,8 @@ namespace telemed.Api.Controllers;
 public class AuthController(
     UserManager<ApplicationUser> users,
     SignInManager<ApplicationUser> signIn,
-    AppDbContext db) : ControllerBase
+    AppDbContext db,
+    IConsentService consents) : ControllerBase
 {
     private const string Issuer = "Telemed";
 
@@ -34,6 +36,17 @@ public class AuthController(
         if (!await db.Clinics.AnyAsync(c => c.Id == req.ClinicId))
             return BadRequest(new { error = "Clínica inválida." });
 
+        // O cadastro só existe com o aceite da versão vigente dos termos da clínica (spec telas-do-paciente).
+        var terms = await consents.GetCurrentTermsAsync(req.ClinicId);
+        if (terms is null)
+            return BadRequest(new { error = "A clínica ainda não publicou os termos de uso. Procure a clínica." });
+
+        if (terms.Version != req.TermsVersion.Trim())
+            return Conflict(new { error = "Os termos foram atualizados. Leia e aceite a versão atual.", currentVersion = terms.Version });
+
+        // Conta, perfil e aceite entram juntos: sem o aceite gravado, a conta não fica criada.
+        await using var tx = await db.Database.BeginTransactionAsync();
+
         var user = new ApplicationUser
         {
             UserName = req.Email,
@@ -48,6 +61,19 @@ public class AuthController(
 
         await users.AddToRoleAsync(user, Roles.Patient);
 
+        AcceptResult accepted;
+        using (db.UseClinicScope(req.ClinicId))
+        {
+            accepted = await consents.AcceptAsync(user.Id, terms.Version);
+        }
+
+        if (accepted != AcceptResult.Accepted)
+        {
+            // Os termos mudaram entre a leitura e o aceite: desfaz a conta.
+            return Conflict(new { error = "Os termos foram atualizados. Leia e aceite a versão atual." });
+        }
+
+        await tx.CommitAsync();
         return StatusCode(StatusCodes.Status201Created, new { user.Id });
     }
 

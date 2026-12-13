@@ -101,8 +101,9 @@ Em desenvolvimento, guarde a conexão e as chaves com `dotnet user-secrets` no p
   - [x] registro/login
   - [x] 2FA
   - [x] criptografia de campos sensíveis
-  - [ ] auditoria
-  - [ ] consentimento
+  - [ ] auditoria (em andamento: trilha só de inclusão com aceites, revogações e publicação de termos; faltam trocas de senha, pedidos do titular e visualização de CPF)
+  - [ ] consentimento (em andamento: termos versionados por clínica, aceite no cadastro, revogação e re-aceite; falta o bloqueio de agendamento e teleconsulta, que depende das Etapas 4 e 5)
+  - [ ] confirmação de e-mail, recuperação de senha e pedidos do titular
 - [ ] **Etapa 3:** cadastros de pacientes, médicos e clínica
 - [ ] **Etapa 4:** agenda e agendamento com lembretes
 - [ ] **Etapa 5:** teleconsulta por vídeo

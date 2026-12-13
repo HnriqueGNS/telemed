@@ -26,12 +26,17 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetC
         _encryptor = encryptor;
     }
 
-    private Guid? CurrentClinicId => _currentUser.ClinicId;
+    private Guid? _clinicScope;
+
+    // O usuário logado sempre prevalece; o escopo explícito só vale para fluxos sem clínica no login (ex.: cadastro).
+    private Guid? CurrentClinicId => _currentUser.ClinicId ?? _clinicScope;
 
     public DbSet<Clinic> Clinics => Set<Clinic>();
     public DbSet<Patient> Patients => Set<Patient>();
     public DbSet<Doctor> Doctors => Set<Doctor>();
     public DbSet<Consent> Consents => Set<Consent>();
+    public DbSet<TermsVersion> TermsVersions => Set<TermsVersion>();
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
     /// <summary>Chaves do cookie de sessão, cifradas com a chave dos campos sensíveis (FieldEncryptorXmlEncryptor).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -50,6 +55,18 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetC
 
         b.Entity<Doctor>().HasIndex(d => new { d.Crm, d.CrmState }).IsUnique();
         b.Entity<Consent>().HasIndex(c => new { c.UserId, c.Type });
+        b.Entity<Consent>().Property(c => c.RevokedIpAddress).HasMaxLength(64);
+
+        b.Entity<TermsVersion>().HasIndex(t => new { t.ClinicId, t.Version }).IsUnique();
+        b.Entity<TermsVersion>().HasIndex(t => new { t.ClinicId, t.EffectiveFrom });
+        b.Entity<TermsVersion>().Property(t => t.Version).HasMaxLength(20);
+        b.Entity<TermsVersion>().Property(t => t.ChangesSummary).HasMaxLength(4000);
+
+        b.Entity<AuditEntry>().HasIndex(a => new { a.ClinicId, a.OccurredAt });
+        b.Entity<AuditEntry>().Property(a => a.Action).HasMaxLength(64);
+        b.Entity<AuditEntry>().Property(a => a.TargetType).HasMaxLength(64);
+        b.Entity<AuditEntry>().Property(a => a.Data).HasMaxLength(200);
+        b.Entity<AuditEntry>().Property(a => a.IpAddress).HasMaxLength(64);
 
         b.Entity<IdentityUserToken<Guid>>().Property(t => t.Value).HasConversion(encryptedNullable);
 
@@ -73,16 +90,57 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetC
         b.Entity<TEntity>().Property(e => e.ClinicId).IsConcurrencyToken();
     }
 
+    /// <summary>
+    /// Define a clínica de um fluxo sem clínica no login, como o cadastro pelo convite, para ler e gravar
+    /// dados isolados por clínica. Recusa se o usuário logado for de outra clínica. Feche o escopo (Dispose)
+    /// assim que o fluxo terminar.
+    /// </summary>
+    public IDisposable UseClinicScope(Guid clinicId)
+    {
+        if (clinicId == Guid.Empty)
+        {
+            throw new ArgumentException("Clínica inválida.", nameof(clinicId));
+        }
+
+        if (_currentUser.ClinicId is { } atual && atual != clinicId)
+        {
+            throw new TenantIsolationException("Tentativa de abrir o escopo de outra clínica.");
+        }
+
+        if (_clinicScope is not null)
+        {
+            throw new InvalidOperationException("Já existe um escopo de clínica aberto neste contexto.");
+        }
+
+        _clinicScope = clinicId;
+        return new ClinicScope(this);
+    }
+
+    private sealed class ClinicScope(AppDbContext db) : IDisposable
+    {
+        public void Dispose() => db._clinicScope = null;
+    }
+
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
+        EnforceAppendOnlyAudit();
         EnforceTenantIsolation();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default)
     {
+        EnforceAppendOnlyAudit();
         EnforceTenantIsolation();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, ct);
+    }
+
+    private void EnforceAppendOnlyAudit()
+    {
+        if (ChangeTracker.Entries<AuditEntry>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+        {
+            throw new InvalidOperationException("A trilha de auditoria não pode ser alterada nem apagada.");
+        }
     }
 
     private void EnforceTenantIsolation()
