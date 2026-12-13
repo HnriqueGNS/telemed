@@ -1,0 +1,33 @@
+namespace telemed.Application.Auditing;
+
+/// <summary>
+/// Trilha de auditoria. Record só inclui o registro no contexto: ele é gravado no mesmo SaveChanges
+/// da operação auditada, então os dois entram ou falham juntos.
+/// </summary>
+public interface IAuditLog
+{
+    /// <param name="data">Complemento curto e não sensível (ex.: "v1.0"). Nunca dado de saúde, CPF ou texto livre.</param>
+    /// <param name="actorUserId">Quem fez a ação; sem valor, usa o usuário logado.</param>
+    void Record(string action, string? targetType = null, Guid? targetId = null, string? data = null, Guid? actorUserId = null);
+
+    /// <summary>Registros mais recentes da clínica atual.</summary>
+    Task<IReadOnlyList<AuditEntryInfo>> ListAsync(int limit, CancellationToken ct = default);
+}
+
+public sealed record AuditEntryInfo(
+    Guid Id,
+    DateTime OccurredAt,
+    string Action,
+    Guid? ActorUserId,
+    string? TargetType,
+    Guid? TargetId,
+    string? Data,
+    string? IpAddress);
+
+/// <summary>Ações auditadas. Os valores são gravados no banco: não renomeie.</summary>
+public static class AuditActions
+{
+    public const string ConsentAccepted = "consent.accepted";
+    public const string ConsentRevoked = "consent.revoked";
+    public const string TermsPublished = "terms.published";
+}

@@ -1,5 +1,7 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,24 +15,37 @@ internal static class TestData
 {
     public const string Senha = "Senha@Teste2026";
 
-    public static async Task<Guid> CriarClinicaAsync(TelemedApiFactory factory)
+    public const string VersaoTermos = "1.0";
+
+    /// <summary>Cria uma clínica; por padrão já com os termos v1.0 publicados, que o cadastro exige.</summary>
+    public static async Task<Guid> CriarClinicaAsync(TelemedApiFactory factory, bool comTermos = true)
     {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var clinic = new Clinic { Id = Guid.NewGuid(), Name = "Clínica Teste" };
         db.Clinics.Add(clinic);
         await db.SaveChangesAsync();
+
+        if (comTermos)
+        {
+            using (db.UseClinicScope(clinic.Id))
+            {
+                db.TermsVersions.Add(new TermsVersion { Version = VersaoTermos, Content = "Termos de teste da clínica, versão inicial." });
+                await db.SaveChangesAsync();
+            }
+        }
+
         return clinic.Id;
     }
 
     /// <summary>Cadastra pela API (como paciente) e, se pedido, troca o perfil direto pelo UserManager.</summary>
-    public static async Task<string> CadastrarAsync(TelemedApiFactory factory, HttpClient client, string? perfil = null)
+    public static async Task<string> CadastrarAsync(TelemedApiFactory factory, HttpClient client, string? perfil = null, Guid? clinicId = null)
     {
-        var clinicId = await CriarClinicaAsync(factory);
+        var clinica = clinicId ?? await CriarClinicaAsync(factory);
         var email = $"usuario.{Guid.NewGuid():N}@exemplo.test";
         var resposta = await client.PostAsJsonAsync("/api/auth/register",
-            new { fullName = "Usuário Teste", email, password = Senha, clinicId });
-        Assert.Equal(System.Net.HttpStatusCode.Created, resposta.StatusCode);
+            new { fullName = "Usuário Teste", email, password = Senha, clinicId = clinica, termsVersion = VersaoTermos });
+        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
 
         if (perfil is not null)
         {
@@ -46,6 +61,23 @@ internal static class TestData
 
     public static async Task<JsonElement> JsonAsync(HttpResponseMessage resposta) =>
         await resposta.Content.ReadFromJsonAsync<JsonElement>();
+
+    /// <summary>Cadastra, entra e ativa o 2FA: o cliente sai logado como admin com acesso clínico.</summary>
+    public static async Task EntrarComoAdminAsync(TelemedApiFactory factory, HttpClient client, Guid clinicId)
+    {
+        var email = await CadastrarAsync(factory, client, perfil: Roles.Admin, clinicId: clinicId);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/auth/login", new { email, password = Senha })).StatusCode);
+        var uri = (await JsonAsync(await client.PostAsync("/api/auth/2fa/setup", null))).GetProperty("otpauthUri").GetString()!;
+        var chave = Regex.Match(uri, "secret=([A-Z2-7]+)").Groups[1].Value;
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/auth/2fa/enable", new { code = Totp.Codigo(chave) })).StatusCode);
+    }
+
+    /// <summary>Cadastra e entra como paciente.</summary>
+    public static async Task EntrarComoPacienteAsync(TelemedApiFactory factory, HttpClient client, Guid clinicId)
+    {
+        var email = await CadastrarAsync(factory, client, clinicId: clinicId);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/auth/login", new { email, password = Senha })).StatusCode);
+    }
 }
 
 /// <summary>TOTP (RFC 6238, SHA-1, 6 dígitos, 30 s), como o app autenticador calcula.</summary>
