@@ -37,6 +37,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetC
     public DbSet<Consent> Consents => Set<Consent>();
     public DbSet<TermsVersion> TermsVersions => Set<TermsVersion>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+    public DbSet<DataSubjectRequest> DataSubjectRequests => Set<DataSubjectRequest>();
 
     /// <summary>Chaves do cookie de sessão, cifradas com a chave dos campos sensíveis (FieldEncryptorXmlEncryptor).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -67,6 +68,18 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetC
         b.Entity<AuditEntry>().Property(a => a.TargetType).HasMaxLength(64);
         b.Entity<AuditEntry>().Property(a => a.Data).HasMaxLength(200);
         b.Entity<AuditEntry>().Property(a => a.IpAddress).HasMaxLength(64);
+
+        b.Entity<DataSubjectRequest>().HasIndex(r => new { r.ClinicId, r.Status, r.DueAt });
+        b.Entity<DataSubjectRequest>().HasIndex(r => new { r.UserId, r.Type });
+        // Um pedido aberto por tipo e paciente, também com dois pedidos ao mesmo tempo.
+        b.Entity<DataSubjectRequest>().HasIndex(r => new { r.ClinicId, r.UserId, r.Type })
+            .IsUnique()
+            .HasFilter("\"Status\" = 'open'")
+            .HasDatabaseName("IX_DataSubjectRequests_UmAbertoPorTipo");
+        b.Entity<DataSubjectRequest>().Property(r => r.Type).HasMaxLength(20);
+        // Token de concorrência: dois admins respondendo ao mesmo tempo, só o primeiro grava.
+        b.Entity<DataSubjectRequest>().Property(r => r.Status).HasMaxLength(20).IsConcurrencyToken();
+        b.Entity<DataSubjectRequest>().Property(r => r.RefusalReason).HasConversion(encryptedNullable);
 
         b.Entity<IdentityUserToken<Guid>>().Property(t => t.Value).HasConversion(encryptedNullable);
 

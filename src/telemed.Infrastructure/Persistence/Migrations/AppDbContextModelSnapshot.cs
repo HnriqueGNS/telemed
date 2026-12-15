@@ -276,6 +276,62 @@ namespace telemed.Infrastructure.Persistence.Migrations
                     b.ToTable("Consents");
                 });
 
+            modelBuilder.Entity("telemed.Domain.Entities.DataSubjectRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClinicId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("DueAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ExportAvailableUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RefusalReason")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ResolvedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Type");
+
+                    b.HasIndex("ClinicId", "Status", "DueAt");
+
+                    b.HasIndex("ClinicId", "UserId", "Type")
+                        .IsUnique()
+                        .HasDatabaseName("IX_DataSubjectRequests_UmAbertoPorTipo")
+                        .HasFilter("\"Status\" = 'open'");
+
+                    b.ToTable("DataSubjectRequests");
+                });
+
             modelBuilder.Entity("telemed.Domain.Entities.Doctor", b =>
                 {
                     b.Property<Guid>("Id")
