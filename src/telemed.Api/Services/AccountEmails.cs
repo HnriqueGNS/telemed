@@ -38,6 +38,20 @@ public sealed class AccountEmails(IEmailSender sender, IOptions<EmailOptions> op
             """, ct);
 
     /// <summary>
+    /// Convite pessoal do paciente cadastrado pela recepção. Sem dados da ficha: só o link para criar a senha.
+    /// </summary>
+    public Task SendPatientInviteAsync(ApplicationUser user, string token, CancellationToken ct = default) =>
+        SendAsync(user.Email!, "patient-invite", "Seu acesso ao Telemed", Link("convite", user, token), $$"""
+            Olá,
+
+            A sua clínica cadastrou você no Telemed. Para criar a sua senha e ler os termos de uso, abra o link abaixo:
+
+            {0}
+
+            O link vale por {{InviteTokenProvider.LifespanDays}} dias e pode ser usado uma única vez. Se você não esperava este convite, ignore esta mensagem.
+            """, ct);
+
+    /// <summary>
     /// Aviso de que o pedido do titular foi respondido. Nunca leva os dados nem o motivo da recusa:
     /// a pessoa entra na conta para ver (ou, na exclusão, só recebe a confirmação).
     /// </summary>

@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using telemed.Application.Abstractions;
 using telemed.Domain.Entities;
 using telemed.Infrastructure.Identity;
 using telemed.Infrastructure.Persistence;
@@ -106,6 +107,10 @@ public sealed class PrivacyRequestTests : IDisposable
         Assert.DoesNotContain(CpfFicticio, aviso.TextBody);
         Assert.Contains($"{TelemedApiFactory.FrontOrigin}/acesso", aviso.TextBody);
 
+        // A equipe abre o CPF da ficha: a visualização entra na cópia, sem o IP de quem viu.
+        var fichaId = Texto((await TestData.JsonAsync(await admin.GetAsync("/api/patients"))).GetProperty("items")[0], "id");
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/api/patients/{fichaId}/cpf", null)).StatusCode);
+
         var download = await paciente.Client.GetAsync($"/api/privacy/requests/{id}/export");
         Assert.Equal(HttpStatusCode.OK, download.StatusCode);
         Assert.Equal("application/json", download.Content.Headers.ContentType!.MediaType);
@@ -120,6 +125,9 @@ public sealed class PrivacyRequestTests : IDisposable
         Assert.Equal("1.0", Texto(copia.GetProperty("consentimentos")[0], "versao"));
         Assert.Equal("Atendido", Texto(copia.GetProperty("pedidos")[0], "situacao"));
         Assert.Contains(copia.GetProperty("registrosDeAcesso").EnumerateArray(), r => Texto(r, "acao") == "Aceite dos termos");
+        Assert.Contains(copia.GetProperty("registrosDeAcesso").EnumerateArray(), r => Texto(r, "acao") == "Cadastro da ficha");
+        var vista = copia.GetProperty("registrosDeAcesso").EnumerateArray().Single(r => Texto(r, "acao") == "Visualização do CPF pela equipe da clínica");
+        Assert.Equal(JsonValueKind.Null, vista.GetProperty("ip").ValueKind);
 
         var lista = await TestData.JsonAsync(await paciente.Client.GetAsync("/api/privacy/requests"));
         Assert.True(lista[0].GetProperty("exportAvailable").GetBoolean());
@@ -252,7 +260,7 @@ public sealed class PrivacyRequestTests : IDisposable
         var atendidos = await TestData.JsonAsync(await admin.GetAsync("/api/admin/privacy-requests?status=completed"));
         Assert.All(atendidos.EnumerateArray(), p => Assert.Equal("Paciente Ficha Teste", Texto(p, "patientName")));
         var novo = await _factory.CreateApiClient().PostAsJsonAsync("/api/auth/register",
-            new { fullName = "Paciente Novo", email = paciente.Email, password = TestData.Senha, clinicId = clinica, termsVersion = TestData.VersaoTermos });
+            new { fullName = "Paciente Novo", email = paciente.Email, password = TestData.Senha, clinicId = clinica, cpf = TestData.NovoCpf(), birthDate = TestData.Nascimento, termsVersion = TestData.VersaoTermos });
         Assert.Equal(HttpStatusCode.Created, novo.StatusCode);
     }
 
@@ -300,22 +308,19 @@ public sealed class PrivacyRequestTests : IDisposable
         }
     }
 
-    /// <summary>A ficha do paciente ainda não é criada pela API (Etapa 3): o teste grava uma com dados fictícios.</summary>
+    /// <summary>Troca a ficha criada no cadastro por dados fictícios conhecidos, para conferir a cópia e a exclusão.</summary>
     private async Task CriarFichaAsync(Guid clinica, Guid userId)
     {
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var encryptor = scope.ServiceProvider.GetRequiredService<IFieldEncryptor>();
         using (db.UseClinicScope(clinica))
         {
-            db.Patients.Add(new Patient
-            {
-                UserId = userId,
-                FullName = "Paciente Ficha Teste",
-                Cpf = CpfFicticio,
-                CpfHash = "hash-ficticio-" + userId,
-                BirthDate = new DateOnly(1990, 1, 1),
-                Phone = TelefoneFicticio
-            });
+            var ficha = await db.Patients.SingleAsync(p => p.UserId == userId);
+            ficha.FullName = "Paciente Ficha Teste";
+            ficha.Cpf = CpfFicticio;
+            ficha.CpfHash = encryptor.BlindIndex(CpfFicticio);
+            ficha.Phone = TelefoneFicticio;
             await db.SaveChangesAsync();
         }
     }

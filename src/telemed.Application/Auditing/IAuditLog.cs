@@ -38,4 +38,12 @@ public static class AuditActions
     public const string DataRequestRefused = "privacy.request_refused";
     public const string DataExportDownloaded = "privacy.export_downloaded";
     public const string AccountAnonymized = "privacy.account_anonymized";
+    public const string PatientCreated = "patient.created";
+    /// <summary>Data: os campos corrigidos ("nome", "nascimento", "telefone", "email"), nunca os valores.</summary>
+    public const string PatientUpdated = "patient.updated";
+    /// <summary>Correção do CPF, sem o número no registro.</summary>
+    public const string PatientCpfCorrected = "patient.cpf_corrected";
+    public const string PatientCpfViewed = "patient.cpf_viewed";
+    public const string InviteSent = "auth.invite_sent";
+    public const string InviteAccepted = "auth.invite_accepted";
 }

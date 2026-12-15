@@ -10,12 +10,14 @@ using telemed.Api.Services;
 using telemed.Application.Abstractions;
 using telemed.Application.Auditing;
 using telemed.Application.Consents;
+using telemed.Application.Patients;
 using telemed.Application.Privacy;
 using telemed.Domain.Entities;
 using telemed.Infrastructure.Auditing;
 using telemed.Infrastructure.Consents;
 using telemed.Infrastructure.Email;
 using telemed.Infrastructure.Identity;
+using telemed.Infrastructure.Patients;
 using telemed.Infrastructure.Persistence;
 using telemed.Infrastructure.Privacy;
 using telemed.Infrastructure.Security;
@@ -44,6 +46,7 @@ builder.Services.AddScoped<AccountEmails>();
 builder.Services.AddScoped<IAuditLog, AuditLog>();
 builder.Services.AddScoped<IConsentService, ConsentService>();
 builder.Services.AddScoped<IDataSubjectRequestService, DataSubjectRequestService>();
+builder.Services.AddScoped<IPatientService, PatientService>();
 
 // Chaves do cookie de sessão no banco, cifradas com a chave dos campos sensíveis: sobrevivem a reinícios
 // e a novos containers, e valem para todas as instâncias da API.
@@ -67,6 +70,7 @@ builder.Services
     .AddEntityFrameworkStores<AppDbContext>()
     .AddDefaultTokenProviders()
     .AddTokenProvider<PasswordResetTokenProvider>(PasswordResetTokenProvider.ProviderName)
+    .AddTokenProvider<InviteTokenProvider>(InviteTokenProvider.ProviderName)
     .AddSignInManager<AppSignInManager>()
     .AddClaimsPrincipalFactory<AppClaimsPrincipalFactory>();
 
