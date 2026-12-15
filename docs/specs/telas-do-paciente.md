@@ -128,6 +128,15 @@ O que já existe: registro, login, 2FA, `GET /api/auth/me`, a entidade `Consent`
 - O paciente vê só os próprios dados.
 - A equipe vê os pacientes da própria clínica, com a situação do consentimento.
 
+Decisões de 2026-12-15 (fichas de pacientes):
+
+- **Acesso de quem a recepção cadastra:** convite pessoal por e-mail. A conta nasce sem senha; o link vale **7 dias**, é de **uso único** e cria a senha, confirma o e-mail e grava o aceite da versão vigente dos termos.
+- **Cadastro pelo link da clínica:** passa a pedir **CPF e data de nascimento**; a ficha nasce junto com a conta. Um CPF que já é paciente da clínica é recusado com uma mensagem que não confirma isso a quem não está logado.
+- **Correção:** recepção e admin corrigem nome, CPF, nascimento e telefone. A troca do CPF fica na auditoria sem o número; as outras correções registram só os campos alterados. O e-mail só muda enquanto o convite estiver pendente (o convite antigo deixa de valer).
+- **Permissões:** recepção e admin cadastram e corrigem; o médico consulta a lista e a ficha. Médico e admin precisam do 2FA ativo.
+- **CPF:** a lista e a ficha mostram o CPF mascarado (`•••.456.789-••`). O CPF inteiro só sai pelo "Mostrar", que grava a visualização na auditoria. A busca aceita parte do nome ou o CPF inteiro, sempre no corpo da requisição, nunca na URL.
+- **Conta excluída a pedido do titular:** a ficha continua na lista, só para consulta.
+
 ### Etapa 4: agenda
 
 - **Consultas:** paciente, médico, dia e hora, tipo, motivo e situação (aguardando confirmação, confirmada, realizada, cancelada).

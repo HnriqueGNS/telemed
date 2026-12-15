@@ -36,7 +36,7 @@ public sealed class ConsentTests : IDisposable
         var semTermos = await TestData.CriarClinicaAsync(_factory, comTermos: false);
         var comTermos = await TestData.CriarClinicaAsync(_factory);
         object Pedido(Guid clinicId, string versao, string email) =>
-            new { fullName = "Paciente Teste", email, password = TestData.Senha, clinicId, termsVersion = versao };
+            new { fullName = "Paciente Teste", email, password = TestData.Senha, clinicId, cpf = TestData.NovoCpf(), birthDate = TestData.Nascimento, termsVersion = versao };
 
         var semPublicar = await client.PostAsJsonAsync("/api/auth/register", Pedido(semTermos, "1.0", "a@exemplo.test"));
         Assert.Equal(HttpStatusCode.BadRequest, semPublicar.StatusCode);
@@ -137,10 +137,11 @@ public sealed class ConsentTests : IDisposable
         Assert.Equal("terms.published", acoesA[0]);
         Assert.Equal("consent.revoked", acoesA[1]);
         Assert.Equal(2, acoesA.Count(a => a == "consent.accepted")); // cadastros do admin A e do paciente; o do admin B não aparece
-        Assert.All(trilhaA, e => Assert.Matches(@"^v\d", Texto(e, "data")));
+        Assert.All(trilhaA.Where(e => !Texto(e, "action").StartsWith("patient.")), e => Assert.Matches(@"^v\d", Texto(e, "data")));
+        Assert.Equal(2, acoesA.Count(a => a == "patient.created")); // a ficha nasce com cada cadastro
 
         var trilhaB = (await TestData.JsonAsync(await adminB.GetAsync("/api/admin/audit"))).EnumerateArray().ToList();
-        Assert.Single(trilhaB);
+        Assert.Equal(["consent.accepted", "patient.created"], trilhaB.Select(e => Texto(e, "action")).Order());
         Assert.DoesNotContain(trilhaB, e => trilhaA.Any(a => Texto(a, "targetId") == Texto(e, "targetId")));
     }
 

@@ -9,6 +9,7 @@ using telemed.Api.Services;
 using telemed.Application.Abstractions;
 using telemed.Application.Auditing;
 using telemed.Application.Consents;
+using telemed.Application.Patients;
 using telemed.Infrastructure.Identity;
 using telemed.Infrastructure.Persistence;
 
@@ -21,6 +22,7 @@ public class AuthController(
     SignInManager<ApplicationUser> signIn,
     AppDbContext db,
     IConsentService consents,
+    IPatientService patients,
     IAuditLog audit,
     AccountEmails emails,
     ICurrentUser currentUser,
@@ -71,7 +73,22 @@ public class AuthController(
         AcceptResult accepted;
         using (db.UseClinicScope(req.ClinicId))
         {
-            accepted = await consents.AcceptAsync(user.Id, terms.Version);
+            // A ficha entra no mesmo SaveChanges do aceite.
+            var ficha = await patients.AddForNewUserAsync(user.Id, new PatientData(req.FullName, req.Cpf, req.BirthDate, null));
+            if (ficha != PatientCheck.Ok)
+            {
+                return RegisterError(ficha);
+            }
+
+            try
+            {
+                accepted = await consents.AcceptAsync(user.Id, terms.Version);
+            }
+            catch (DbUpdateException)
+            {
+                // Dois cadastros com o mesmo CPF ao mesmo tempo: o índice único segura o segundo.
+                return RegisterError(PatientCheck.DuplicateCpf);
+            }
         }
 
         if (accepted != AcceptResult.Accepted)
@@ -186,6 +203,113 @@ public class AuthController(
 
         await AuditForUserAsync(user, AuditActions.EmailConfirmed);
         return Ok(new { ok = true });
+    }
+
+    private ObjectResult RegisterError(PatientCheck check) => check switch
+    {
+        PatientCheck.InvalidName => BadRequest(new { error = "Informe nome e sobrenome.", field = "fullName" }),
+        PatientCheck.InvalidCpf => BadRequest(new { error = "CPF inválido.", field = "cpf" }),
+        PatientCheck.InvalidBirthDate => BadRequest(new { error = "Informe uma data de nascimento válida.", field = "birthDate" }),
+        // Sem confirmar que o CPF é paciente da clínica para quem não está logado.
+        _ => Conflict(new { error = "Não foi possível concluir o cadastro com estes dados. Se você já é paciente da clínica, fale com a recepção." })
+    };
+
+    /// <summary>
+    /// Confere o link do convite antes de mostrar o formulário. Responde igual para link inválido, vencido,
+    /// já usado ou de conta excluída.
+    /// </summary>
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    [HttpPost("invite/check")]
+    public async Task<IActionResult> CheckInvite(InviteLinkRequest req)
+    {
+        var user = await InvitedUserAsync(req.UserId, req.Token);
+        if (user is null)
+        {
+            return BadRequest(new { error = InvalidInviteMessage, invalidLink = true });
+        }
+
+        return Ok(new { firstName = user.FullName.Split(' ')[0], user.Email, user.ClinicId });
+    }
+
+    /// <summary>
+    /// Primeiro acesso pelo convite: cria a senha, confirma o e-mail (o link chegou nele) e grava o aceite
+    /// da versão vigente, tudo junto. Criar a senha renova o security stamp: o link não vale de novo.
+    /// </summary>
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    [HttpPost("invite/accept")]
+    public async Task<IActionResult> AcceptInvite(AcceptInviteRequest req)
+    {
+        var user = await InvitedUserAsync(req.UserId, req.Token);
+        if (user is null)
+        {
+            return BadRequest(new { error = InvalidInviteMessage, invalidLink = true });
+        }
+
+        var clinicId = user.ClinicId!.Value;
+        if (currentUser.ClinicId is { } logada && logada != clinicId)
+        {
+            return Conflict(new { error = "Este navegador está com outra conta aberta. Saia dela e abra o convite de novo." });
+        }
+
+        var terms = await consents.GetCurrentTermsAsync(clinicId);
+        if (terms is null)
+        {
+            return BadRequest(new { error = "A clínica ainda não publicou os termos de uso. Procure a clínica." });
+        }
+
+        if (terms.Version != req.TermsVersion.Trim())
+        {
+            return Conflict(new { error = "Os termos foram atualizados. Leia e aceite a versão atual.", currentVersion = terms.Version });
+        }
+
+        await using var tx = await db.Database.BeginTransactionAsync();
+
+        user.EmailConfirmed = true;
+        var result = await users.AddPasswordAsync(user, req.Password);
+        if (!result.Succeeded)
+        {
+            return result.Errors.Any(e => e.Code == "UserAlreadyHasPassword")
+                ? BadRequest(new { error = InvalidInviteMessage, invalidLink = true })
+                : BadRequest(new { error = "A senha não atende aos requisitos." });
+        }
+
+        AcceptResult accepted;
+        using (db.UseClinicScope(clinicId))
+        {
+            audit.Record(AuditActions.InviteAccepted, "User", user.Id, actorUserId: user.Id);
+            accepted = await consents.AcceptAsync(user.Id, terms.Version);
+        }
+
+        if (accepted is not (AcceptResult.Accepted or AcceptResult.AlreadyActive))
+        {
+            return Conflict(new { error = "Os termos foram atualizados. Leia e aceite a versão atual." });
+        }
+
+        await tx.CommitAsync();
+        return Ok(new { ok = true });
+    }
+
+    private const string InvalidInviteMessage =
+        "Este convite não vale mais: ele venceu ou já foi usado. Se ainda não criou o acesso, peça um novo convite à recepção.";
+
+    /// <summary>Conta convidada (sem senha, ativa, de paciente) cujo token confere.</summary>
+    private async Task<ApplicationUser?> InvitedUserAsync(Guid userId, string encodedToken)
+    {
+        var user = await users.FindByIdAsync(userId.ToString());
+        var token = AccountEmails.DecodeToken(encodedToken);
+        if (user is not { IsActive: true, PasswordHash: null, ClinicId: not null } || token is null)
+        {
+            return null;
+        }
+
+        if (!await users.IsInRoleAsync(user, Roles.Patient))
+        {
+            return null;
+        }
+
+        return await users.VerifyUserTokenAsync(user, InviteTokenProvider.ProviderName, InviteTokenProvider.Purpose, token)
+            ? user
+            : null;
     }
 
     /// <summary>"Esqueci minha senha": envia o link de 30 min. Responde igual exista a conta ou não.</summary>

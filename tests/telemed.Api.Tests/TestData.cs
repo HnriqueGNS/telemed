@@ -17,6 +17,35 @@ internal static class TestData
 
     public const string VersaoTermos = "1.0";
 
+    public const string Nascimento = "1990-05-20";
+
+    /// <summary>CPF fictício válido (dígitos verificadores corretos), diferente a cada chamada.</summary>
+    public static string NovoCpf()
+    {
+        while (true)
+        {
+            var d = Enumerable.Range(0, 9).Select(_ => RandomNumberGenerator.GetInt32(10)).ToList();
+            if (d.Distinct().Count() == 1)
+            {
+                continue;
+            }
+
+            for (var tamanho = 9; tamanho <= 10; tamanho++)
+            {
+                var soma = 0;
+                for (var i = 0; i < tamanho; i++)
+                {
+                    soma += d[i] * (tamanho + 1 - i);
+                }
+
+                var resto = soma * 10 % 11;
+                d.Add(resto == 10 ? 0 : resto);
+            }
+
+            return string.Concat(d);
+        }
+    }
+
     /// <summary>Cria uma clínica; por padrão já com os termos v1.0 publicados, que o cadastro exige.</summary>
     public static async Task<Guid> CriarClinicaAsync(TelemedApiFactory factory, bool comTermos = true)
     {
@@ -48,7 +77,7 @@ internal static class TestData
         var clinica = clinicId ?? await CriarClinicaAsync(factory);
         var email = $"usuario.{Guid.NewGuid():N}@exemplo.test";
         var resposta = await client.PostAsJsonAsync("/api/auth/register",
-            new { fullName = "Usuário Teste", email, password = Senha, clinicId = clinica, termsVersion = VersaoTermos });
+            new { fullName = "Usuário Teste", email, password = Senha, clinicId = clinica, cpf = NovoCpf(), birthDate = Nascimento, termsVersion = VersaoTermos });
         Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
 
         using var scope = factory.Services.CreateScope();
@@ -64,6 +93,14 @@ internal static class TestData
         {
             await users.RemoveFromRoleAsync(user, Roles.Patient);
             await users.AddToRoleAsync(user, perfil);
+
+            // A equipe não tem ficha de paciente: tira a que o cadastro criou.
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            using (db.UseClinicScope(clinica))
+            {
+                db.Patients.RemoveRange(db.Patients.Where(p => p.UserId == user.Id));
+                await db.SaveChangesAsync();
+            }
         }
 
         return email;
@@ -80,6 +117,19 @@ internal static class TestData
         var uri = (await JsonAsync(await client.PostAsync("/api/auth/2fa/setup", null))).GetProperty("otpauthUri").GetString()!;
         var chave = Regex.Match(uri, "secret=([A-Z2-7]+)").Groups[1].Value;
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/auth/2fa/enable", new { code = Totp.Codigo(chave) })).StatusCode);
+    }
+
+    /// <summary>Cadastra com o perfil e entra; com ativar2fa, ativa o 2FA (exigido de médico e admin para dados clínicos).</summary>
+    public static async Task EntrarComPerfilAsync(TelemedApiFactory factory, HttpClient client, Guid clinicId, string perfil, bool ativar2fa)
+    {
+        var email = await CadastrarAsync(factory, client, perfil: perfil, clinicId: clinicId);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/auth/login", new { email, password = Senha })).StatusCode);
+        if (ativar2fa)
+        {
+            var uri = (await JsonAsync(await client.PostAsync("/api/auth/2fa/setup", null))).GetProperty("otpauthUri").GetString()!;
+            var chave = Regex.Match(uri, "secret=([A-Z2-7]+)").Groups[1].Value;
+            Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/auth/2fa/enable", new { code = Totp.Codigo(chave) })).StatusCode);
+        }
     }
 
     /// <summary>Cadastra e entra como paciente.</summary>

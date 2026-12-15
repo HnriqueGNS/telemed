@@ -26,7 +26,13 @@ public sealed class DataSubjectRequestService(
         [AuditActions.PasswordResetRequested] = "Pedido de nova senha",
         [AuditActions.PasswordReset] = "Troca de senha",
         [AuditActions.DataRequestCreated] = "Pedido sobre os seus dados",
-        [AuditActions.DataExportDownloaded] = "Download da cópia dos dados"
+        [AuditActions.DataExportDownloaded] = "Download da cópia dos dados",
+        [AuditActions.PatientCreated] = "Cadastro da ficha",
+        [AuditActions.PatientUpdated] = "Correção da ficha pela clínica",
+        [AuditActions.PatientCpfCorrected] = "Correção do CPF pela clínica",
+        [AuditActions.PatientCpfViewed] = "Visualização do CPF pela equipe da clínica",
+        [AuditActions.InviteSent] = "Envio do convite de acesso",
+        [AuditActions.InviteAccepted] = "Criação do acesso pelo convite"
     };
 
     public async Task<IReadOnlyList<DataSubjectRequestInfo>> ListMineAsync(Guid userId, CancellationToken ct = default)
@@ -242,11 +248,13 @@ public sealed class DataSubjectRequestService(
                 r.RequestedAt,
                 r.ResolvedAt))
             .ToListAsync(ct);
+        // Inclui as ações da equipe sobre a ficha (cadastro, correções, visualização do CPF), sem o IP de quem fez.
+        var patientId = patient?.Id;
         var logs = await db.AuditEntries
-            .Where(a => a.ActorUserId == userId || a.TargetId == userId)
+            .Where(a => a.ActorUserId == userId || a.TargetId == userId || (patientId != null && a.TargetId == patientId))
             .OrderByDescending(a => a.OccurredAt)
             .Take(1000)
-            .Select(a => new { a.OccurredAt, a.Action, a.IpAddress })
+            .Select(a => new { a.OccurredAt, a.Action, IpAddress = a.ActorUserId == userId ? a.IpAddress : null })
             .ToListAsync(ct);
 
         var data = new PersonalDataExport(

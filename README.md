@@ -101,11 +101,14 @@ Em desenvolvimento, guarde a conexão e as chaves com `dotnet user-secrets` no p
   - [x] registro/login
   - [x] 2FA
   - [x] criptografia de campos sensíveis
-  - [ ] auditoria (em andamento: trilha só de inclusão com aceites, revogações, publicação de termos, confirmação de e-mail, redefinição de senha e pedidos do titular; falta a visualização de CPF, que depende da Etapa 3)
+  - [x] auditoria (trilha só de inclusão com aceites, revogações, publicação de termos, confirmação de e-mail, redefinição de senha, pedidos do titular, cadastro e correção das fichas e visualização do CPF)
   - [ ] consentimento (em andamento: termos versionados por clínica, aceite no cadastro, revogação e re-aceite; falta o bloqueio de agendamento e teleconsulta, que depende das Etapas 4 e 5)
   - [x] confirmação de e-mail do paciente e recuperação de senha (envio por arquivo em desenvolvimento; o provedor de produção ainda não foi escolhido)
   - [x] pedidos do titular (cópia e exclusão viram pendências para o admin, com prazo de 15 dias; a cópia é baixada pelo paciente na conta, a exclusão anonimiza a conta e guarda a ficha, os aceites e a auditoria, e o admin pode recusar com motivo; o prontuário entra na cópia quando existir, na Etapa 6)
 - [ ] **Etapa 3:** cadastros de pacientes, médicos e clínica
+  - [x] pacientes (ficha com CPF criptografado e mascarado, busca por nome ou CPF inteiro, convite pessoal de 7 dias, cadastro pelo link da clínica com CPF e nascimento, correção e visualização do CPF auditadas)
+  - [ ] médicos (convite com 2FA obrigatório no primeiro acesso)
+  - [ ] dados da clínica
 - [ ] **Etapa 4:** agenda e agendamento com lembretes
 - [ ] **Etapa 5:** teleconsulta por vídeo
 - [ ] **Etapa 6:** prontuário eletrônico criptografado e auditado
