@@ -2,19 +2,20 @@ using System.Text;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using telemed.Application.Email;
+using telemed.Domain.Entities;
 using telemed.Infrastructure.Email;
 using telemed.Infrastructure.Identity;
 
 namespace telemed.Api.Services;
 
 /// <summary>
-/// Mensagens de conta (confirmação de e-mail e redefinição de senha). O texto é genérico de propósito:
+/// Mensagens de conta (confirmação de e-mail, redefinição de senha e resposta aos pedidos do titular). O texto é genérico de propósito:
 /// sem nome da pessoa, da clínica, dado de saúde ou CPF.
 /// </summary>
 public sealed class AccountEmails(IEmailSender sender, IOptions<EmailOptions> options, ILogger<AccountEmails> logger)
 {
     public Task SendEmailConfirmationAsync(ApplicationUser user, string token, CancellationToken ct = default) =>
-        SendAsync(user, "email-confirmation", "Confirme seu e-mail no Telemed", Link("confirmar-email", user, token), """
+        SendAsync(user.Email!, "email-confirmation", "Confirme seu e-mail no Telemed", Link("confirmar-email", user, token), """
             Olá,
 
             Recebemos um cadastro no Telemed com este e-mail. Para ativar a conta, abra o link abaixo:
@@ -25,7 +26,7 @@ public sealed class AccountEmails(IEmailSender sender, IOptions<EmailOptions> op
             """, ct);
 
     public Task SendPasswordResetAsync(ApplicationUser user, string token, CancellationToken ct = default) =>
-        SendAsync(user, "password-reset", "Redefinição de senha do Telemed", Link("redefinir-senha", user, token), """
+        SendAsync(user.Email!, "password-reset", "Redefinição de senha do Telemed", Link("redefinir-senha", user, token), """
             Olá,
 
             Recebemos um pedido para redefinir a senha da sua conta no Telemed. Para criar uma nova senha, abra o link abaixo:
@@ -35,6 +36,49 @@ public sealed class AccountEmails(IEmailSender sender, IOptions<EmailOptions> op
             O link vale por 30 minutos e pode ser usado uma única vez. A verificação em duas etapas continua valendo.
             Se você não fez este pedido, ignore esta mensagem: sua senha atual continua a mesma.
             """, ct);
+
+    /// <summary>
+    /// Aviso de que o pedido do titular foi respondido. Nunca leva os dados nem o motivo da recusa:
+    /// a pessoa entra na conta para ver (ou, na exclusão, só recebe a confirmação).
+    /// </summary>
+    public Task SendDataRequestAnsweredAsync(string to, string type, string status, CancellationToken ct = default)
+    {
+        var entrar = $"{options.Value.LinkBaseUrl!.TrimEnd('/')}/acesso";
+        if (status == DataSubjectRequestStatuses.Refused)
+        {
+            return SendAsync(to, "data-request-refused", "Resposta ao seu pedido no Telemed", entrar, """
+                Olá,
+
+                A clínica respondeu ao seu pedido sobre os seus dados. Para ver a resposta, entre na sua conta,
+                em Privacidade e termos:
+
+                {0}
+                """, ct);
+        }
+
+        if (type == DataSubjectRequestTypes.Copy)
+        {
+            return SendAsync(to, "data-copy-ready", "Sua cópia dos dados está pronta no Telemed", entrar, $$"""
+                Olá,
+
+                Seu pedido de cópia dos dados foi atendido. Para baixar o arquivo, entre na sua conta,
+                em Privacidade e termos:
+
+                {0}
+
+                O arquivo fica disponível por {{DataSubjectRequest.ExportAvailableDays}} dias. Por segurança, ele não vai anexado a este e-mail.
+                """, ct);
+        }
+
+        return SendAsync(to, "account-deleted", "Sua conta no Telemed foi excluída", "", """
+            Olá,
+
+            Seu pedido de exclusão foi atendido: a conta foi encerrada e o e-mail, a senha e o telefone foram apagados.
+            Os registros de atendimento ficam guardados pelo prazo exigido por lei, com acesso restrito.
+
+            Esta é a última mensagem que você recebe do Telemed neste endereço.
+            """, ct);
+    }
 
     /// <summary>Tokens do Identity têm "+" e "/": vão no link em Base64 URL e voltam por DecodeToken.</summary>
     public static string EncodeToken(string token) => WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
@@ -57,11 +101,11 @@ public sealed class AccountEmails(IEmailSender sender, IOptions<EmailOptions> op
         return $"{baseUrl}/{path}?u={user.Id}&t={EncodeToken(token)}";
     }
 
-    private async Task SendAsync(ApplicationUser user, string kind, string subject, string link, string template, CancellationToken ct)
+    private async Task SendAsync(string to, string kind, string subject, string link, string template, CancellationToken ct)
     {
         try
         {
-            await sender.SendAsync(new EmailMessage(user.Email!, subject, string.Format(template, link), kind), ct);
+            await sender.SendAsync(new EmailMessage(to, subject, string.Format(template, link), kind), ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

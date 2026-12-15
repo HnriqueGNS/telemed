@@ -33,4 +33,9 @@ public static class AuditActions
     public const string EmailConfirmed = "auth.email_confirmed";
     public const string PasswordResetRequested = "auth.password_reset_requested";
     public const string PasswordReset = "auth.password_reset";
+    public const string DataRequestCreated = "privacy.request_created";
+    public const string DataRequestCompleted = "privacy.request_completed";
+    public const string DataRequestRefused = "privacy.request_refused";
+    public const string DataExportDownloaded = "privacy.export_downloaded";
+    public const string AccountAnonymized = "privacy.account_anonymized";
 }
