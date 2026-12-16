@@ -14,7 +14,7 @@ namespace telemed.Api.Services;
 /// </summary>
 public sealed class AccountEmails(IEmailSender sender, IOptions<EmailOptions> options, ILogger<AccountEmails> logger)
 {
-    public Task SendEmailConfirmationAsync(ApplicationUser user, string token, CancellationToken ct = default) =>
+    public Task<bool> SendEmailConfirmationAsync(ApplicationUser user, string token, CancellationToken ct = default) =>
         SendAsync(user.Email!, "email-confirmation", "Confirme seu e-mail no Telemed", Link("confirmar-email", user, token), """
             Olá,
 
@@ -25,7 +25,7 @@ public sealed class AccountEmails(IEmailSender sender, IOptions<EmailOptions> op
             O link vale por 24 horas. Se você não fez este cadastro, ignore esta mensagem.
             """, ct);
 
-    public Task SendPasswordResetAsync(ApplicationUser user, string token, CancellationToken ct = default) =>
+    public Task<bool> SendPasswordResetAsync(ApplicationUser user, string token, CancellationToken ct = default) =>
         SendAsync(user.Email!, "password-reset", "Redefinição de senha do Telemed", Link("redefinir-senha", user, token), """
             Olá,
 
@@ -40,7 +40,7 @@ public sealed class AccountEmails(IEmailSender sender, IOptions<EmailOptions> op
     /// <summary>
     /// Convite pessoal do paciente cadastrado pela recepção. Sem dados da ficha: só o link para criar a senha.
     /// </summary>
-    public Task SendPatientInviteAsync(ApplicationUser user, string token, CancellationToken ct = default) =>
+    public Task<bool> SendPatientInviteAsync(ApplicationUser user, string token, CancellationToken ct = default) =>
         SendAsync(user.Email!, "patient-invite", "Seu acesso ao Telemed", Link("convite", user, token), $$"""
             Olá,
 
@@ -52,7 +52,7 @@ public sealed class AccountEmails(IEmailSender sender, IOptions<EmailOptions> op
             """, ct);
 
     /// <summary>Convite pessoal do médico. Avisa que o 2FA é obrigatório no primeiro acesso.</summary>
-    public Task SendDoctorInviteAsync(ApplicationUser user, string token, CancellationToken ct = default) =>
+    public Task<bool> SendDoctorInviteAsync(ApplicationUser user, string token, CancellationToken ct = default) =>
         SendAsync(user.Email!, "doctor-invite", "Seu acesso de médico ao Telemed", Link("convite", user, token), $$"""
             Olá,
 
@@ -65,11 +65,25 @@ public sealed class AccountEmails(IEmailSender sender, IOptions<EmailOptions> op
             O link vale por {{InviteTokenProvider.LifespanDays}} dias e pode ser usado uma única vez. Se você não esperava este convite, ignore esta mensagem.
             """, ct);
 
+    /// <summary>Convite do admin da clínica, enviado pelo comando do operador. Avisa do 2FA obrigatório.</summary>
+    public Task<bool> SendAdminInviteAsync(ApplicationUser user, string token, CancellationToken ct = default) =>
+        SendAsync(user.Email!, "admin-invite", "Seu acesso de administração ao Telemed", Link("convite", user, token), $$"""
+            Olá,
+
+            Você foi cadastrado como administrador de uma clínica no Telemed. Para criar a sua senha, abra o link abaixo:
+
+            {0}
+
+            No primeiro acesso, você vai configurar a verificação em duas etapas com um aplicativo autenticador no celular. Ela é obrigatória para a administração.
+
+            O link vale por {{InviteTokenProvider.LifespanDays}} dias e pode ser usado uma única vez. Se você não esperava este convite, ignore esta mensagem.
+            """, ct);
+
     /// <summary>
     /// Aviso de que o pedido do titular foi respondido. Nunca leva os dados nem o motivo da recusa:
     /// a pessoa entra na conta para ver (ou, na exclusão, só recebe a confirmação).
     /// </summary>
-    public Task SendDataRequestAnsweredAsync(string to, string type, string status, CancellationToken ct = default)
+    public Task<bool> SendDataRequestAnsweredAsync(string to, string type, string status, CancellationToken ct = default)
     {
         var entrar = $"{options.Value.LinkBaseUrl!.TrimEnd('/')}/acesso";
         if (status == DataSubjectRequestStatuses.Refused)
@@ -129,16 +143,19 @@ public sealed class AccountEmails(IEmailSender sender, IOptions<EmailOptions> op
         return $"{baseUrl}/{path}?u={user.Id}&t={EncodeToken(token)}";
     }
 
-    private async Task SendAsync(string to, string kind, string subject, string link, string template, CancellationToken ct)
+    /// <summary>Devolve false se o envio falhou (já registrado no log); o fluxo HTTP segue, e o comando do operador avisa.</summary>
+    private async Task<bool> SendAsync(string to, string kind, string subject, string link, string template, CancellationToken ct)
     {
         try
         {
             await sender.SendAsync(new EmailMessage(to, subject, string.Format(template, link), kind), ct);
+            return true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // Sem destinatário nem link no log. A pessoa pode pedir o reenvio.
             logger.LogError(ex, "Falha ao enviar o e-mail {Kind}", kind);
+            return false;
         }
     }
 }

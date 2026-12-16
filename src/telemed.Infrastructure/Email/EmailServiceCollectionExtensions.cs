@@ -29,10 +29,32 @@ public static class EmailServiceCollectionExtensions
                         ? Path.Combine(Path.GetTempPath(), "telemed-emails")
                         : options.PickupDirectory,
                     sp.GetRequiredService<ILogger<FileEmailSender>>()),
+                "Smtp" => new SmtpEmailSender(ValidSmtp(options.Smtp, env), sp.GetRequiredService<ILogger<SmtpEmailSender>>()),
                 null or "" => throw new InvalidOperationException("Email:Provider não está configurado."),
                 _ => throw new InvalidOperationException($"Provedor de e-mail desconhecido: {provider}.")
             };
         });
         return services;
+    }
+
+    /// <summary>Falha na subida, e não no primeiro envio, se o SMTP estiver incompleto ou sem TLS fora de Development.</summary>
+    private static SmtpOptions ValidSmtp(SmtpOptions smtp, IHostEnvironment env)
+    {
+        if (string.IsNullOrWhiteSpace(smtp.Host) || string.IsNullOrWhiteSpace(smtp.FromAddress) || smtp.Port is < 1 or > 65535)
+        {
+            throw new InvalidOperationException("Email:Smtp precisa de Host, Port e FromAddress.");
+        }
+
+        if (!MimeKit.MailboxAddress.TryParse(smtp.FromAddress, out _))
+        {
+            throw new InvalidOperationException("Email:Smtp:FromAddress não é um e-mail válido.");
+        }
+
+        if (smtp.Security == SmtpSecurity.None && !env.IsDevelopment())
+        {
+            throw new InvalidOperationException("Email:Smtp:Security = None só é aceito em Development.");
+        }
+
+        return smtp;
     }
 }

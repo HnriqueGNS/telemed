@@ -26,7 +26,9 @@ using telemed.Infrastructure.Persistence;
 using telemed.Infrastructure.Privacy;
 using telemed.Infrastructure.Security;
 
-var builder = WebApplication.CreateBuilder(args);
+// Comando do operador (criar-clinica, convidar-admin): as opções dele não viram configuração do host.
+var command = OperatorCommands.IsCommand(args) ? args : null;
+var builder = WebApplication.CreateBuilder(command is null ? args : []);
 
 builder.Host.UseSerilog((ctx, cfg) => cfg
     .ReadFrom.Configuration(ctx.Configuration)
@@ -160,6 +162,12 @@ using (var scope = app.Services.CreateScope())
             }
         }
     }
+}
+
+if (command is not null)
+{
+    Environment.ExitCode = await OperatorCommands.RunAsync(app.Services, command, Console.Out);
+    return;
 }
 
 // Primeiro de tudo: o IP e o esquema reais do cliente valem para o restante do pipeline.

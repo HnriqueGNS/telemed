@@ -13,3 +13,5 @@ CLAUDE.local.md
 docker-compose.yml
 Dockerfile
 README.md
+deploy/
+docs/

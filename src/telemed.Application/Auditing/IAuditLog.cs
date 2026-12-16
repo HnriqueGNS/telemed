@@ -52,5 +52,7 @@ public static class AuditActions
     public const string DoctorDeactivated = "doctor.deactivated";
     public const string DoctorReactivated = "doctor.reactivated";
     /// <summary>Data: os campos alterados ("nome", "cnpj", "endereco"), nunca os valores.</summary>
+    /// <summary>Clínica criada pelo comando do operador (sem usuário logado).</summary>
+    public const string ClinicCreated = "clinic.created";
     public const string ClinicUpdated = "clinic.updated";
 }

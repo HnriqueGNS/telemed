@@ -156,8 +156,12 @@ public sealed class CaixaDeEmails : IEmailSender
     public IReadOnlyList<EmailMessage> Para(string email) =>
         _mensagens.Where(m => string.Equals(m.To, email, StringComparison.OrdinalIgnoreCase)).ToList();
 
+    /// <summary>Simula o provedor fora do ar: o envio lança exceção.</summary>
+    public bool Falhar { get; set; }
+
     public Task SendAsync(EmailMessage message, CancellationToken ct = default)
     {
+        if (Falhar) throw new IOException("Provedor de e-mail indisponível (teste).");
         _mensagens.Enqueue(message);
         return Task.CompletedTask;
     }
