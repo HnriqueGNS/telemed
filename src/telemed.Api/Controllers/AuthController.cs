@@ -216,32 +216,32 @@ public class AuthController(
 
     /// <summary>
     /// Confere o link do convite antes de mostrar o formulário. Responde igual para link inválido, vencido,
-    /// já usado ou de conta excluída ou desativada. kind: "patient" (aceita os termos) ou "doctor" (configura o
-    /// 2FA no primeiro acesso).
+    /// já usado ou de conta excluída ou desativada. kind: "patient" (aceita os termos), "doctor" ou "admin"
+    /// (configuram o 2FA no primeiro acesso).
     /// </summary>
     [EnableRateLimiting(RateLimitPolicies.Auth)]
     [HttpPost("invite/check")]
     public async Task<IActionResult> CheckInvite(InviteLinkRequest req)
     {
-        var (user, isDoctor) = await InvitedUserAsync(req.UserId, req.Token);
+        var (user, kind) = await InvitedUserAsync(req.UserId, req.Token);
         if (user is null)
         {
             return BadRequest(new { error = InvalidInviteMessage, invalidLink = true });
         }
 
-        return Ok(new { firstName = user.FullName.Split(' ')[0], user.Email, user.ClinicId, kind = isDoctor ? "doctor" : "patient" });
+        return Ok(new { firstName = user.FullName.Split(' ')[0], user.Email, user.ClinicId, kind = kind.ToString().ToLowerInvariant() });
     }
 
     /// <summary>
     /// Primeiro acesso pelo convite: cria a senha, confirma o e-mail (o link chegou nele) e, para o paciente,
-    /// grava o aceite da versão vigente, tudo junto. O médico não aceita os termos do paciente: ele configura o
-    /// 2FA ao entrar. Criar a senha renova o security stamp: o link não vale de novo.
+    /// grava o aceite da versão vigente, tudo junto. O médico e o admin não aceitam os termos do paciente: eles
+    /// configuram o 2FA ao entrar. Criar a senha renova o security stamp: o link não vale de novo.
     /// </summary>
     [EnableRateLimiting(RateLimitPolicies.Auth)]
     [HttpPost("invite/accept")]
     public async Task<IActionResult> AcceptInvite(AcceptInviteRequest req)
     {
-        var (user, isDoctor) = await InvitedUserAsync(req.UserId, req.Token);
+        var (user, kind) = await InvitedUserAsync(req.UserId, req.Token);
         if (user is null)
         {
             return BadRequest(new { error = InvalidInviteMessage, invalidLink = true });
@@ -253,9 +253,9 @@ public class AuthController(
             return Conflict(new { error = "Este navegador está com outra conta aberta. Saia dela e abra o convite de novo." });
         }
 
-        if (isDoctor)
+        if (kind != InviteKind.Patient)
         {
-            return await AcceptDoctorInviteAsync(user, clinicId, req.Password);
+            return await AcceptStaffInviteAsync(user, clinicId, req.Password);
         }
 
         var terms = await consents.GetCurrentTermsAsync(clinicId);
@@ -299,7 +299,7 @@ public class AuthController(
     private const string InvalidInviteMessage =
         "Este convite não vale mais: ele venceu ou já foi usado. Se ainda não criou o acesso, peça um novo convite à recepção.";
 
-    private async Task<IActionResult> AcceptDoctorInviteAsync(ApplicationUser user, Guid clinicId, string password)
+    private async Task<IActionResult> AcceptStaffInviteAsync(ApplicationUser user, Guid clinicId, string password)
     {
         await using var tx = await db.Database.BeginTransactionAsync();
 
@@ -322,28 +322,33 @@ public class AuthController(
         return Ok(new { ok = true });
     }
 
+    private enum InviteKind { Patient, Doctor, Admin }
+
     /// <summary>
-    /// Conta convidada (sem senha, ativa, de paciente ou de médico) cujo token confere. isDoctor diz qual
+    /// Conta convidada (sem senha, ativa, de paciente, médico ou admin) cujo token confere. kind diz qual
     /// primeiro acesso segue.
     /// </summary>
-    private async Task<(ApplicationUser? User, bool IsDoctor)> InvitedUserAsync(Guid userId, string encodedToken)
+    private async Task<(ApplicationUser? User, InviteKind Kind)> InvitedUserAsync(Guid userId, string encodedToken)
     {
         var user = await users.FindByIdAsync(userId.ToString());
         var token = AccountEmails.DecodeToken(encodedToken);
         if (user is not { IsActive: true, PasswordHash: null, ClinicId: not null } || token is null)
         {
-            return (null, false);
+            return (null, default);
         }
 
-        var isDoctor = await users.IsInRoleAsync(user, Roles.Doctor);
-        if (!isDoctor && !await users.IsInRoleAsync(user, Roles.Patient))
+        InviteKind? kind = await users.IsInRoleAsync(user, Roles.Admin) ? InviteKind.Admin
+            : await users.IsInRoleAsync(user, Roles.Doctor) ? InviteKind.Doctor
+            : await users.IsInRoleAsync(user, Roles.Patient) ? InviteKind.Patient
+            : null;
+        if (kind is null)
         {
-            return (null, false);
+            return (null, default);
         }
 
         return await users.VerifyUserTokenAsync(user, InviteTokenProvider.ProviderName, InviteTokenProvider.Purpose, token)
-            ? (user, isDoctor)
-            : (null, false);
+            ? (user, kind.Value)
+            : (null, default);
     }
 
     /// <summary>"Esqueci minha senha": envia o link de 30 min. Responde igual exista a conta ou não.</summary>

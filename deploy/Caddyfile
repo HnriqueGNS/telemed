@@ -1,0 +1,23 @@
+# Borda do Telemed: HTTPS automático (Let's Encrypt) para {$DOMAIN}.
+# /api e /health vão para a API; o resto, para o front. O Caddy ignora X-Forwarded-For vindo de fora
+# e envia o IP real do cliente, em que a API confia só porque vem deste IP fixo.
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	handle /health {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		reverse_proxy web:8080
+	}
+}

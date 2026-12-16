@@ -91,8 +91,15 @@ Sobe a API na porta 5142, no lugar do `dotnet run`, e aplica as migrations ao su
 | `ForwardedHeaders:KnownProxies` e `KnownNetworks` | Proxies confiáveis cujo `X-Forwarded-For` é aceito; sem eles, vale o IP da conexão |
 | `RateLimiting:Auth:PermitLimit` e `WindowSeconds` | Limite por IP nas ações que recebem senha ou código (padrão: 10 por 60 s) |
 | `Database:MigrateOnStartup` | Aplica as migrations ao subir (usado no container) |
+| `Email:Provider` | `Smtp` em produção; `File` (grava os e-mails em arquivos) é o padrão em desenvolvimento |
+| `Email:LinkBaseUrl` | Endereço do front usado nos links dos e-mails |
+| `Email:Smtp:Host`, `Port`, `Security`, `Username`, `Password`, `FromAddress`, `FromName` | SMTP de produção; `Security` é `StartTls` (padrão) ou `SslOnConnect` (`None` só em desenvolvimento) |
 
 Em desenvolvimento, guarde a conexão e as chaves com `dotnet user-secrets` no projeto `src/telemed.Api`; em container, use variáveis de ambiente (`Encryption__Key`, `Cors__AllowedOrigins__0` etc.). As chaves de sessão (Data Protection) ficam na tabela `DataProtectionKeys`, cifradas com `Encryption:Key`.
+
+## Implantação
+
+O guia [docs/implantacao.md](docs/implantacao.md) cobre a subida em um servidor com Docker (`deploy/`: Caddy com HTTPS automático, API, front, PostgreSQL e backup diário), a criação da clínica e do primeiro admin pelo comando do operador (`criar-clinica`, `convidar-admin`), backups, atualização e o que precisa estar pronto antes de abrir para pacientes.
 
 ## Roadmap
 

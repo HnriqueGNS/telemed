@@ -1,0 +1,125 @@
+# Implantação em um servidor com Docker (guia: docs/implantacao.md).
+#   cd deploy && cp env.example .env   # preencha os valores
+#   docker compose up -d --build
+# Caddy (borda, HTTPS automático) → /api para a API e o resto para o front. O Postgres não abre porta no host.
+
+name: telemed
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: telemed
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: telemed
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U telemed -d telemed"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    security_opt: ["no-new-privileges:true"]
+    logging: &logs
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+    networks: [interna]
+
+  api:
+    build: ..
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: Host=db;Port=5432;Database=telemed;Username=telemed;Password=${POSTGRES_PASSWORD};Gss Encryption Mode=Disable
+      Encryption__Key: ${ENCRYPTION_KEY:?defina ENCRYPTION_KEY no .env}
+      Encryption__HmacKey: ${ENCRYPTION_HMAC_KEY:?defina ENCRYPTION_HMAC_KEY no .env}
+      Database__MigrateOnStartup: "true"
+      # Só o Caddy (IP fixo abaixo) informa o IP real do cliente.
+      ForwardedHeaders__KnownProxies__0: ${EDGE_IP:-172.30.0.10}
+      Email__Provider: Smtp
+      Email__LinkBaseUrl: https://${DOMAIN:?defina DOMAIN no .env}
+      Email__Smtp__Host: ${SMTP_HOST:?defina SMTP_HOST no .env}
+      Email__Smtp__Port: ${SMTP_PORT:-587}
+      Email__Smtp__Security: ${SMTP_SECURITY:-StartTls}
+      Email__Smtp__Username: ${SMTP_USERNAME:-}
+      Email__Smtp__Password: ${SMTP_PASSWORD:-}
+      Email__Smtp__FromAddress: ${SMTP_FROM:?defina SMTP_FROM no .env}
+      Email__Smtp__FromName: ${SMTP_FROM_NAME:-Telemed}
+    security_opt: ["no-new-privileges:true"]
+    logging: *logs
+    networks: [interna]
+
+  web:
+    build: ${WEB_CONTEXT:-../../telemed-web}
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logs
+    networks: [interna]
+
+  edge:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on: [api, web]
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    security_opt: ["no-new-privileges:true"]
+    logging: *logs
+    networks:
+      interna:
+        ipv4_address: ${EDGE_IP:-172.30.0.10}
+
+  # Cópia diária do banco (pg_dump), guardada por BACKUP_RETENTION_DAYS dias no volume backups.
+  # Leve as cópias para fora do servidor; as chaves de criptografia ficam guardadas em outro lugar.
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      RETENCAO: ${BACKUP_RETENTION_DAYS:-14}
+    volumes:
+      - backups:/backups
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        while true; do
+          arquivo=/backups/telemed-$$(date +%Y%m%d-%H%M%S).dump
+          if pg_dump -h db -U telemed -Fc telemed > "$$arquivo.parcial"; then
+            mv "$$arquivo.parcial" "$$arquivo" && echo "backup ok: $$(basename "$$arquivo")"
+          else
+            echo "backup falhou" >&2
+          fi
+          find /backups -name 'telemed-*' -mtime +"$$RETENCAO" -delete
+          sleep 86400
+        done
+    security_opt: ["no-new-privileges:true"]
+    logging: *logs
+    networks: [interna]
+
+networks:
+  interna:
+    ipam:
+      config:
+        - subnet: ${SUBNET:-172.30.0.0/24}
+
+volumes:
+  db_data:
+  caddy_data:
+  caddy_config:
+  backups:

@@ -25,7 +25,7 @@ services:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: ${API_ENVIRONMENT:-Development}
-      ConnectionStrings__Default: Host=db;Port=5432;Database=telemed;Username=telemed;Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__Default: Host=db;Port=5432;Database=telemed;Username=telemed;Password=${POSTGRES_PASSWORD};Gss Encryption Mode=Disable
       Encryption__Key: ${ENCRYPTION_KEY:-}
       Encryption__HmacKey: ${ENCRYPTION_HMAC_KEY:-}
       Database__MigrateOnStartup: "true"
