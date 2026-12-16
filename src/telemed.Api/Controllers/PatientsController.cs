@@ -95,7 +95,7 @@ public class PatientsController(
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, UpdatePatientRequest req, CancellationToken ct)
     {
-        var data = new PatientData(req.FullName, req.Cpf, req.BirthDate, req.Phone);
+        var data = new PatientData(req.FullName, req.Cpf ?? "", req.BirthDate, req.Phone);
         return await patients.UpdateAsync(id, data, req.Email, ct) switch
         {
             UpdatePatientResult.Updated => Ok(PatientResponse.From((await patients.GetAsync(id, ct))!)),
