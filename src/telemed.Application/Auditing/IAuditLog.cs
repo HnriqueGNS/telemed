@@ -46,4 +46,11 @@ public static class AuditActions
     public const string PatientCpfViewed = "patient.cpf_viewed";
     public const string InviteSent = "auth.invite_sent";
     public const string InviteAccepted = "auth.invite_accepted";
+    public const string DoctorCreated = "doctor.created";
+    /// <summary>Data: os campos corrigidos ("nome", "crm", "especialidade", "email"), nunca os valores.</summary>
+    public const string DoctorUpdated = "doctor.updated";
+    public const string DoctorDeactivated = "doctor.deactivated";
+    public const string DoctorReactivated = "doctor.reactivated";
+    /// <summary>Data: os campos alterados ("nome", "cnpj", "endereco"), nunca os valores.</summary>
+    public const string ClinicUpdated = "clinic.updated";
 }

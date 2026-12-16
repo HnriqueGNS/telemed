@@ -107,8 +107,8 @@ Em desenvolvimento, guarde a conexão e as chaves com `dotnet user-secrets` no p
   - [x] pedidos do titular (cópia e exclusão viram pendências para o admin, com prazo de 15 dias; a cópia é baixada pelo paciente na conta, a exclusão anonimiza a conta e guarda a ficha, os aceites e a auditoria, e o admin pode recusar com motivo; o prontuário entra na cópia quando existir, na Etapa 6)
 - [ ] **Etapa 3:** cadastros de pacientes, médicos e clínica
   - [x] pacientes (ficha com CPF criptografado e mascarado, busca por nome ou CPF inteiro, convite pessoal de 7 dias, cadastro pelo link da clínica com CPF e nascimento, correção e visualização do CPF auditadas)
-  - [ ] médicos (convite com 2FA obrigatório no primeiro acesso)
-  - [ ] dados da clínica
+  - [x] médicos (cadastro e convite pela recepção ou admin, 2FA obrigatório no primeiro acesso, CRM/UF único por clínica, desativação e reativação pelo admin com auditoria)
+  - [x] dados da clínica (nome, CNPJ e endereço, alterados só pelo admin, com auditoria)
 - [ ] **Etapa 4:** agenda e agendamento com lembretes
 - [ ] **Etapa 5:** teleconsulta por vídeo
 - [ ] **Etapa 6:** prontuário eletrônico criptografado e auditado
