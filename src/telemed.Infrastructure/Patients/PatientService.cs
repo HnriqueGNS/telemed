@@ -197,6 +197,12 @@ public sealed class PatientService(
             return UpdatePatientResult.AccountDeleted;
         }
 
+        // CPF em branco: mantém o atual.
+        if (string.IsNullOrWhiteSpace(data.Cpf))
+        {
+            data = data with { Cpf = patient.Cpf };
+        }
+
         var check = Validate(data, out var clean);
         if (check != PatientCheck.Ok)
         {

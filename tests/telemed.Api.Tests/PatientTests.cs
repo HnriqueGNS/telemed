@@ -281,11 +281,13 @@ public sealed partial class PatientTests : IDisposable
         Assert.Equal(HttpStatusCode.Conflict, outroEmail.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await recepcao.PostAsync($"/api/patients/{id}/invite", null)).StatusCode);
 
-        // Sem e-mail no pedido, o atual fica; o telefone pode ser apagado.
+        // Sem CPF e sem e-mail no pedido, ficam os atuais; o telefone pode ser apagado.
         var semTelefone = await recepcao.PutAsJsonAsync($"/api/patients/{id}",
-            new { fullName = "Paciente Ficticio Corrigido", cpf = cpfCorreto, birthDate = "1985-03-15", phone = (string?)null, email = (string?)null });
+            new { fullName = "Paciente Ficticio Corrigido", cpf = (string?)null, birthDate = "1985-03-15", phone = (string?)null, email = (string?)null });
         Assert.Equal(HttpStatusCode.OK, semTelefone.StatusCode);
         Assert.Equal(JsonValueKind.Null, (await TestData.JsonAsync(semTelefone)).GetProperty("phone").ValueKind);
+        Assert.Equal(cpfCorreto, Texto(await TestData.JsonAsync(await recepcao.PostAsync($"/api/patients/{id}/cpf", null)), "cpf"));
+        Assert.Single(await AuditoriaAsync(), a => a.Action == "patient.cpf_corrected");
     }
 
     [Fact]

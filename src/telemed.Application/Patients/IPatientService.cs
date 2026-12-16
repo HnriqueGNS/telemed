@@ -31,7 +31,7 @@ public interface IPatientService
     /// </summary>
     Task<PatientCheck> AddForNewUserAsync(Guid userId, PatientData data, CancellationToken ct = default);
 
-    /// <summary>Correção pela recepção. O e-mail só muda enquanto o convite está pendente.</summary>
+    /// <summary>Correção pela recepção. Cpf vazio mantém o atual. O e-mail só muda enquanto o convite está pendente.</summary>
     Task<UpdatePatientResult> UpdateAsync(Guid patientId, PatientData data, string? email, CancellationToken ct = default);
 
     /// <summary>Conta do paciente, para reenviar o convite. Null se o acesso já foi criado ou a conta foi excluída.</summary>
