@@ -16,10 +16,13 @@ public record CreatePatientRequest(
     [Required, EmailAddress, StringLength(256)] string Email,
     bool SendInvite = true);
 
-/// <summary>Correção pela recepção. Email só muda enquanto o convite estiver pendente; sem valor, fica o atual.</summary>
+/// <summary>
+/// Correção pela recepção. Cpf e Email sem valor mantêm os atuais (a tela não recebe o CPF inteiro para
+/// preencher o formulário). Email só muda enquanto o convite estiver pendente.
+/// </summary>
 public record UpdatePatientRequest(
     [Required, StringLength(150)] string FullName,
-    [Required, StringLength(14)] string Cpf,
+    [StringLength(14)] string? Cpf,
     DateOnly BirthDate,
     [StringLength(20)] string? Phone,
     [EmailAddress, StringLength(256)] string? Email);
