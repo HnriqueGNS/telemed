@@ -109,14 +109,14 @@ O guia [docs/implantacao.md](docs/implantacao.md) cobre a subida em um servidor 
   - [x] 2FA
   - [x] criptografia de campos sensíveis
   - [x] auditoria (trilha só de inclusão com aceites, revogações, publicação de termos, confirmação de e-mail, redefinição de senha, pedidos do titular, cadastro e correção das fichas e visualização do CPF)
-  - [ ] consentimento (em andamento: termos versionados por clínica, aceite no cadastro, revogação e re-aceite; falta o bloqueio de agendamento e teleconsulta, que depende das Etapas 4 e 5)
+  - [ ] consentimento (em andamento: termos versionados por clínica, aceite no cadastro, revogação e re-aceite; o paciente sem consentimento vigente já não agenda nem remarca; falta o bloqueio da teleconsulta, que depende da Etapa 5)
   - [x] confirmação de e-mail do paciente e recuperação de senha (envio por arquivo em desenvolvimento; o provedor de produção ainda não foi escolhido)
   - [x] pedidos do titular (cópia e exclusão viram pendências para o admin, com prazo de 15 dias; a cópia é baixada pelo paciente na conta, a exclusão anonimiza a conta e guarda a ficha, os aceites e a auditoria, e o admin pode recusar com motivo; o prontuário entra na cópia quando existir, na Etapa 6)
 - [ ] **Etapa 3:** cadastros de pacientes, médicos e clínica
   - [x] pacientes (ficha com CPF criptografado e mascarado, busca por nome ou CPF inteiro, convite pessoal de 7 dias, cadastro pelo link da clínica com CPF e nascimento, correção e visualização do CPF auditadas)
   - [x] médicos (cadastro e convite pela recepção ou admin, 2FA obrigatório no primeiro acesso, CRM/UF único por clínica, desativação e reativação pelo admin com auditoria)
   - [x] dados da clínica (nome, CNPJ e endereço, alterados só pelo admin, com auditoria)
-- [ ] **Etapa 4:** agenda e agendamento com lembretes
+- [ ] **Etapa 4:** agenda e agendamento com lembretes (em andamento: API da agenda — grade semanal, bloqueios, horários livres, consultas da equipe e do paciente, lembrete por e-mail 24 h antes — e telas da equipe; faltam as telas do paciente e o painel)
 - [ ] **Etapa 5:** teleconsulta por vídeo
 - [ ] **Etapa 6:** prontuário eletrônico criptografado e auditado
 - [ ] **Etapa 7:** receitas e atestados com assinatura digital

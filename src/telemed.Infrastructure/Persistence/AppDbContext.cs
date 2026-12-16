@@ -38,6 +38,9 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetC
     public DbSet<TermsVersion> TermsVersions => Set<TermsVersion>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     public DbSet<DataSubjectRequest> DataSubjectRequests => Set<DataSubjectRequest>();
+    public DbSet<DoctorScheduleRule> DoctorScheduleRules => Set<DoctorScheduleRule>();
+    public DbSet<DoctorBlock> DoctorBlocks => Set<DoctorBlock>();
+    public DbSet<Appointment> Appointments => Set<Appointment>();
 
     /// <summary>Chaves do cookie de sessão, cifradas com a chave dos campos sensíveis (FieldEncryptorXmlEncryptor).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -82,6 +85,26 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetC
         // Token de concorrência: dois admins respondendo ao mesmo tempo, só o primeiro grava.
         b.Entity<DataSubjectRequest>().Property(r => r.Status).HasMaxLength(20).IsConcurrencyToken();
         b.Entity<DataSubjectRequest>().Property(r => r.RefusalReason).HasConversion(encryptedNullable);
+
+        b.Entity<DoctorScheduleRule>().HasIndex(r => new { r.ClinicId, r.DoctorId, r.DayOfWeek });
+        b.Entity<DoctorBlock>().HasIndex(x => new { x.ClinicId, x.DoctorId, x.StartDate });
+
+        b.Entity<Appointment>().HasIndex(a => new { a.ClinicId, a.StartsAt });
+        b.Entity<Appointment>().HasIndex(a => new { a.ClinicId, a.DoctorId, a.StartsAt });
+        b.Entity<Appointment>().HasIndex(a => new { a.ClinicId, a.PatientId, a.StartsAt });
+        // Dois pedidos ao mesmo tempo para o mesmo horário: o índice segura o segundo (médico e paciente).
+        b.Entity<Appointment>().HasIndex(a => new { a.DoctorId, a.StartsAt })
+            .IsUnique()
+            .HasFilter("\"Status\" IN ('awaiting_confirmation', 'confirmed')")
+            .HasDatabaseName("IX_Appointments_MedicoHorarioAtivo");
+        b.Entity<Appointment>().HasIndex(a => new { a.PatientId, a.StartsAt })
+            .IsUnique()
+            .HasFilter("\"Status\" IN ('awaiting_confirmation', 'confirmed')")
+            .HasDatabaseName("IX_Appointments_PacienteHorarioAtivo");
+        b.Entity<Appointment>().Property(a => a.Status).HasMaxLength(30).IsConcurrencyToken();
+        b.Entity<Appointment>().Property(a => a.Type).HasMaxLength(20);
+        b.Entity<Appointment>().Property(a => a.Reason).HasMaxLength(20);
+        b.Entity<Appointment>().Property(a => a.CancelReason).HasMaxLength(30);
 
         b.Entity<IdentityUserToken<Guid>>().Property(t => t.Value).HasConversion(encryptedNullable);
 

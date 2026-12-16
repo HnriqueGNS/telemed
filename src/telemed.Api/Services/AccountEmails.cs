@@ -80,6 +80,57 @@ public sealed class AccountEmails(IEmailSender sender, IOptions<EmailOptions> op
             """, ct);
 
     /// <summary>
+    /// Consulta marcada ou remarcada pela clínica: pede a confirmação. Só dia, hora e tipo; nunca médico,
+    /// especialidade, motivo ou nome da clínica.
+    /// </summary>
+    public Task<bool> SendAppointmentScheduledAsync(ApplicationUser user, DateTime startsAtUtc, string type, CancellationToken ct = default) =>
+        SendAsync(user.Email!, "appointment-scheduled", "Você tem uma consulta marcada no Telemed", ConsultasLink(), $$"""
+            Olá,
+
+            A sua clínica marcou {{TypeLabel(type)}} para você em {{When(startsAtUtc)}} (horário de Brasília).
+
+            Para confirmar a presença, remarcar ou cancelar, entre na sua conta:
+
+            {0}
+            """, ct);
+
+    /// <summary>Consulta cancelada pela clínica. Sem o motivo do cancelamento.</summary>
+    public Task<bool> SendAppointmentCancelledAsync(ApplicationUser user, DateTime startsAtUtc, string type, CancellationToken ct = default) =>
+        SendAsync(user.Email!, "appointment-cancelled", "Uma consulta sua foi cancelada no Telemed", ConsultasLink(), $$"""
+            Olá,
+
+            A sua clínica cancelou {{TypeLabel(type)}} que estava marcada para {{When(startsAtUtc)}} (horário de Brasília).
+
+            Para marcar outro horário, entre na sua conta ou fale com a clínica:
+
+            {0}
+            """, ct);
+
+    /// <summary>Lembrete 24 h antes, com as mesmas restrições de conteúdo.</summary>
+    public Task<bool> SendAppointmentReminderAsync(string to, DateTime startsAtUtc, string type, CancellationToken ct = default) =>
+        SendAsync(to, "appointment-reminder", "Lembrete da sua consulta no Telemed", ConsultasLink(), $$"""
+            Olá,
+
+            Lembrete: você tem {{TypeLabel(type)}} em {{When(startsAtUtc)}} (horário de Brasília).
+
+            Os detalhes estão na sua conta, em Minhas consultas:
+
+            {0}
+
+            Se não puder comparecer, fale com a clínica.
+            """, ct);
+
+    private string ConsultasLink() => $"{options.Value.LinkBaseUrl!.TrimEnd('/')}/consultas";
+
+    private static string TypeLabel(string type) => type == AppointmentTypes.Telehealth ? "uma teleconsulta" : "uma consulta presencial";
+
+    private static string When(DateTime startsAtUtc)
+    {
+        var local = ClinicTime.ToLocal(startsAtUtc);
+        return local.ToString("dddd, dd/MM/yyyy 'às' HH:mm", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
+    }
+
+    /// <summary>
     /// Aviso de que o pedido do titular foi respondido. Nunca leva os dados nem o motivo da recusa:
     /// a pessoa entra na conta para ver (ou, na exclusão, só recebe a confirmação).
     /// </summary>

@@ -55,7 +55,9 @@ public sealed class TelemedApiFactory : WebApplicationFactory<Program>
             ["Cors:AllowedOrigins:0"] = FrontOrigin,
             ["https_port"] = "443",
             ["Email:Provider"] = "File",
-            ["Email:LinkBaseUrl"] = FrontOrigin
+            ["Email:LinkBaseUrl"] = FrontOrigin,
+            // O lembrete roda por chamada direta nos testes (AppointmentReminderService.RunOnceAsync).
+            ["Reminders:Enabled"] = "false"
         };
         foreach (var (key, value) in settings ?? [])
         {

@@ -8,6 +8,7 @@ using Serilog;
 using telemed.Api.Configuration;
 using telemed.Api.Services;
 using telemed.Application.Abstractions;
+using telemed.Application.Agenda;
 using telemed.Application.Auditing;
 using telemed.Application.Consents;
 using telemed.Application.Clinics;
@@ -15,6 +16,7 @@ using telemed.Application.Doctors;
 using telemed.Application.Patients;
 using telemed.Application.Privacy;
 using telemed.Domain.Entities;
+using telemed.Infrastructure.Agenda;
 using telemed.Infrastructure.Auditing;
 using telemed.Infrastructure.Consents;
 using telemed.Infrastructure.Email;
@@ -54,6 +56,11 @@ builder.Services.AddScoped<IConsentService, ConsentService>();
 builder.Services.AddScoped<IDataSubjectRequestService, DataSubjectRequestService>();
 builder.Services.AddScoped<IPatientService, PatientService>();
 builder.Services.AddScoped<IDoctorService, DoctorService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<IScheduleService, ScheduleService>();
+builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+builder.Services.AddSingleton<AppointmentReminderService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<AppointmentReminderService>());
 builder.Services.AddScoped<IClinicService, ClinicService>();
 
 // Chaves do cookie de sessão no banco, cifradas com a chave dos campos sensíveis: sobrevivem a reinícios
