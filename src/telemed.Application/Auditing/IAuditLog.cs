@@ -55,4 +55,14 @@ public static class AuditActions
     /// <summary>Clínica criada pelo comando do operador (sem usuário logado).</summary>
     public const string ClinicCreated = "clinic.created";
     public const string ClinicUpdated = "clinic.updated";
+    public const string ScheduleUpdated = "schedule.updated";
+    public const string ScheduleBlockAdded = "schedule.block_added";
+    public const string ScheduleBlockRemoved = "schedule.block_removed";
+    public const string AppointmentCreated = "appointment.created";
+    public const string AppointmentRescheduled = "appointment.rescheduled";
+    public const string AppointmentConfirmed = "appointment.confirmed";
+    public const string AppointmentCancelled = "appointment.cancelled";
+    /// <summary>Realizada ou faltou; o complemento diz qual.</summary>
+    public const string AppointmentOutcome = "appointment.outcome";
+    public const string AppointmentReminderSent = "appointment.reminder_sent";
 }
