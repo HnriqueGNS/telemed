@@ -220,6 +220,9 @@ namespace telemed.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Address")
+                        .HasColumnType("text");
+
                     b.Property<string>("Cnpj")
                         .HasColumnType("text");
 
@@ -366,7 +369,10 @@ namespace telemed.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Crm", "CrmState")
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.HasIndex("ClinicId", "Crm", "CrmState")
                         .IsUnique();
 
                     b.ToTable("Doctors");

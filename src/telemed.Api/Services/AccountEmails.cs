@@ -51,6 +51,20 @@ public sealed class AccountEmails(IEmailSender sender, IOptions<EmailOptions> op
             O link vale por {{InviteTokenProvider.LifespanDays}} dias e pode ser usado uma única vez. Se você não esperava este convite, ignore esta mensagem.
             """, ct);
 
+    /// <summary>Convite pessoal do médico. Avisa que o 2FA é obrigatório no primeiro acesso.</summary>
+    public Task SendDoctorInviteAsync(ApplicationUser user, string token, CancellationToken ct = default) =>
+        SendAsync(user.Email!, "doctor-invite", "Seu acesso de médico ao Telemed", Link("convite", user, token), $$"""
+            Olá,
+
+            A sua clínica cadastrou você como médico no Telemed. Para criar a sua senha, abra o link abaixo:
+
+            {0}
+
+            No primeiro acesso, você vai configurar a verificação em duas etapas com um aplicativo autenticador no celular. Ela é obrigatória para quem acessa dados clínicos.
+
+            O link vale por {{InviteTokenProvider.LifespanDays}} dias e pode ser usado uma única vez. Se você não esperava este convite, ignore esta mensagem.
+            """, ct);
+
     /// <summary>
     /// Aviso de que o pedido do titular foi respondido. Nunca leva os dados nem o motivo da recusa:
     /// a pessoa entra na conta para ver (ou, na exclusão, só recebe a confirmação).

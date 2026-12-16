@@ -54,7 +54,9 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetC
         b.Entity<Patient>().Property(p => p.Cpf).HasConversion(encrypted);
         b.Entity<Patient>().Property(p => p.Phone).HasConversion(encryptedNullable);
 
-        b.Entity<Doctor>().HasIndex(d => new { d.Crm, d.CrmState }).IsUnique();
+        // CRM/UF único dentro da clínica: o mesmo médico pode ter conta em outra clínica da plataforma.
+        b.Entity<Doctor>().HasIndex(d => new { d.ClinicId, d.Crm, d.CrmState }).IsUnique();
+        b.Entity<Doctor>().HasIndex(d => d.UserId).IsUnique();
         b.Entity<Consent>().HasIndex(c => new { c.UserId, c.Type });
         b.Entity<Consent>().Property(c => c.RevokedIpAddress).HasMaxLength(64);
 

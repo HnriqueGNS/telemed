@@ -68,9 +68,12 @@ public record PatientResponse(
 
 public record InviteLinkRequest([Required] Guid UserId, [Required, StringLength(2048)] string Token);
 
-/// <summary>Primeiro acesso pelo convite: cria a senha e aceita a versão dos termos que a pessoa leu.</summary>
+/// <summary>
+/// Primeiro acesso pelo convite: cria a senha e, para o paciente, aceita a versão dos termos que leu
+/// (obrigatória para ele; o médico não envia).
+/// </summary>
 public record AcceptInviteRequest(
     [Required] Guid UserId,
     [Required, StringLength(2048)] string Token,
     [Required, StringLength(128)] string Password,
-    [Required, StringLength(20)] string TermsVersion);
+    [StringLength(20)] string? TermsVersion);
