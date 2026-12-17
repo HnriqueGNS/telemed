@@ -4,6 +4,9 @@ public static class RateLimitPolicies
 {
     /// <summary>Ações que recebem senha ou código (login, 2FA, cadastro): limitadas por IP contra força bruta.</summary>
     public const string Auth = "auth";
+
+    /// <summary>Verificação pública de documentos: limitada por IP contra a varredura de códigos.</summary>
+    public const string PublicVerification = "public-verification";
 }
 
 public class AuthRateLimitOptions

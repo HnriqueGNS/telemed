@@ -44,6 +44,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetC
     public DbSet<ClinicalNote> ClinicalNotes => Set<ClinicalNote>();
     public DbSet<ClinicalAddendum> ClinicalAddenda => Set<ClinicalAddendum>();
     public DbSet<ClinicalSummary> ClinicalSummaries => Set<ClinicalSummary>();
+    public DbSet<MedicalDocument> MedicalDocuments => Set<MedicalDocument>();
+    public DbSet<SignatureSession> SignatureSessions => Set<SignatureSession>();
 
     /// <summary>Chaves do cookie de sessão, cifradas com a chave dos campos sensíveis (FieldEncryptorXmlEncryptor).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -134,6 +136,26 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetC
         b.Entity<ClinicalSummary>().Property(x => x.History).HasConversion(encryptedNullable);
         b.Entity<ClinicalSummary>().HasOne<Patient>().WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<ClinicalSummary>().HasOne<Doctor>().WithMany().HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Restrict);
+
+        // Documentos médicos (spec documentos): conteúdo, PDF e motivo do cancelamento cifrados.
+        b.Entity<MedicalDocument>().HasIndex(x => x.VerificationCode).IsUnique();
+        b.Entity<MedicalDocument>().HasIndex(x => new { x.ClinicId, x.AppointmentId });
+        b.Entity<MedicalDocument>().HasIndex(x => new { x.ClinicId, x.PatientId, x.Status });
+        b.Entity<MedicalDocument>().Property(x => x.Type).HasMaxLength(20);
+        b.Entity<MedicalDocument>().Property(x => x.Status).HasMaxLength(10).IsConcurrencyToken();
+        b.Entity<MedicalDocument>().Property(x => x.VerificationCode).HasMaxLength(16);
+        b.Entity<MedicalDocument>().Property(x => x.PdfSha256).HasMaxLength(64);
+        b.Entity<MedicalDocument>().Property(x => x.SignerName).HasMaxLength(300);
+        b.Entity<MedicalDocument>().Property(x => x.Content).HasConversion(encrypted);
+        b.Entity<MedicalDocument>().Property(x => x.SignedPdf).HasConversion(encryptedNullable);
+        b.Entity<MedicalDocument>().Property(x => x.CancelReason).HasConversion(encryptedNullable);
+        b.Entity<MedicalDocument>().HasOne<Appointment>().WithMany().HasForeignKey(x => x.AppointmentId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<MedicalDocument>().HasOne<Patient>().WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<MedicalDocument>().HasOne<Doctor>().WithMany().HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<SignatureSession>().HasIndex(x => x.StateHash).IsUnique();
+        b.Entity<SignatureSession>().Property(x => x.StateHash).HasMaxLength(64);
+        b.Entity<SignatureSession>().Property(x => x.CodeVerifier).HasConversion(encrypted);
+        b.Entity<SignatureSession>().HasOne<MedicalDocument>().WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
 
         // Isolamento entre as clínicas: aplicado a toda entidade ITenantEntity, inclusive às futuras.
         foreach (var entityType in b.Model.GetEntityTypes()

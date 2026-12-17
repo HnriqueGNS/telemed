@@ -94,6 +94,8 @@ Sobe a API na porta 5142, no lugar do `dotnet run`, e aplica as migrations ao su
 | `Email:Provider` | `Smtp` em produção; `File` (grava os e-mails em arquivos) é o padrão em desenvolvimento |
 | `Email:LinkBaseUrl` | Endereço do front usado nos links dos e-mails |
 | `Email:Smtp:Host`, `Port`, `Security`, `Username`, `Password`, `FromAddress`, `FromName` | SMTP de produção; `Security` é `StartTls` (padrão) ou `SslOnConnect` (`None` só em desenvolvimento) |
+| `Signature:Provider` | Assinatura dos documentos médicos: `Psc` (certificado ICP-Brasil em nuvem) ou `Dev` (teste, só em desenvolvimento, padrão lá); vazio fora de desenvolvimento deixa a emissão indisponível |
+| `Signature:Psc:BaseUrl`, `ClientId`, `ClientSecret`, `RedirectUri` | PSC credenciado pelo ITI (API padrão `/v0/oauth`); `RedirectUri` é a URL pública de `/api/documents/signature/callback` |
 
 Em desenvolvimento, guarde a conexão e as chaves com `dotnet user-secrets` no projeto `src/telemed.Api`; em container, use variáveis de ambiente (`Encryption__Key`, `Cors__AllowedOrigins__0` etc.). As chaves de sessão (Data Protection) ficam na tabela `DataProtectionKeys`, cifradas com `Encryption:Key`.
 
@@ -111,15 +113,15 @@ O guia [docs/implantacao.md](docs/implantacao.md) cobre a subida em um servidor 
   - [x] auditoria (trilha só de inclusão com aceites, revogações, publicação de termos, confirmação de e-mail, redefinição de senha, pedidos do titular, cadastro e correção das fichas e visualização do CPF)
   - [x] consentimento (termos versionados por clínica, aceite no cadastro, revogação e re-aceite; o paciente sem consentimento vigente não agenda, não remarca nem entra na teleconsulta)
   - [x] confirmação de e-mail do paciente e recuperação de senha (envio por arquivo em desenvolvimento; o provedor de produção ainda não foi escolhido)
-  - [x] pedidos do titular (cópia e exclusão viram pendências para o admin, com prazo de 15 dias; a cópia é baixada pelo paciente na conta, a exclusão anonimiza a conta e guarda a ficha, os aceites e a auditoria, e o admin pode recusar com motivo; a cópia inclui o prontuário finalizado, sem rascunhos)
+  - [x] pedidos do titular (cópia e exclusão viram pendências para o admin, com prazo de 15 dias; a cópia é baixada pelo paciente na conta, a exclusão anonimiza a conta e guarda a ficha, os aceites e a auditoria, e o admin pode recusar com motivo; a cópia inclui o prontuário finalizado, sem rascunhos, e a lista dos documentos assinados)
 - [ ] **Etapa 3:** cadastros de pacientes, médicos e clínica
   - [x] pacientes (ficha com CPF criptografado e mascarado, busca por nome ou CPF inteiro, convite pessoal de 7 dias, cadastro pelo link da clínica com CPF e nascimento, correção e visualização do CPF auditadas)
   - [x] médicos (cadastro e convite pela recepção ou admin, 2FA obrigatório no primeiro acesso, CRM/UF único por clínica, desativação e reativação pelo admin com auditoria)
   - [x] dados da clínica (nome, CNPJ e endereço, alterados só pelo admin, com auditoria)
 - [x] **Etapa 4:** agenda e agendamento com lembretes (grade semanal, bloqueios, horários livres, consultas da equipe e do paciente, lembrete por e-mail 24 h antes, telas da equipe e do paciente e Painel com pendências)
 - [x] **Etapa 5:** teleconsulta por vídeo (LiveKit próprio, sem gravação; sala de espera 15 min antes, o médico admite e encerra registrando o desfecho; falta o TURN sobre TLS para redes que só liberam a porta 443)
-- [ ] **Etapa 6:** prontuário eletrônico criptografado e auditado (em andamento: evolução SOAP por consulta com rascunho, finalização e adendos, resumo clínico versionado, acesso só de médicos com vínculo e cada leitura auditada)
-- [ ] **Etapa 7:** receitas e atestados com assinatura digital
+- [x] **Etapa 6:** prontuário eletrônico criptografado e auditado (evolução SOAP por consulta com rascunho, finalização e adendos, resumo clínico versionado, acesso só de médicos com vínculo e cada leitura auditada)
+- [ ] **Etapa 7:** receitas e atestados com assinatura digital (em andamento: receita simples, atestado e pedido de exames em PDF com assinatura PAdES pelo certificado ICP-Brasil em nuvem do médico, entrega na conta do paciente e verificação pública por código e QR; falta o contrato com um PSC para a assinatura valer)
 - [ ] **Etapa 8:** pagamentos e painel administrativo
 
 ## Princípios de privacidade e segurança
