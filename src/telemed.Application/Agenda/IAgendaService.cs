@@ -38,6 +38,9 @@ public interface IAppointmentService
     Task<AppointmentOutcome> CancelByStaffAsync(Guid id, string reason, CancellationToken ct = default);
     Task<AppointmentOutcome> SetOutcomeAsync(Guid id, string status, Guid? onlyDoctorUserId, CancellationToken ct = default);
 
+    /// <summary>Pendências do Painel (spec telas-do-paciente, decisão 3): no escopo do médico, quando onlyDoctorUserId vem.</summary>
+    Task<AgendaSummary> SummaryAsync(Guid? onlyDoctorUserId, CancellationToken ct = default);
+
     Task<IReadOnlyList<DoctorOption>> ListBookableDoctorsAsync(CancellationToken ct = default);
     Task<IReadOnlyList<AppointmentInfo>?> ListMineAsync(CancellationToken ct = default);
     Task<AppointmentOutcome> BookByPatientAsync(BookData data, CancellationToken ct = default);
@@ -64,6 +67,13 @@ public sealed record AppointmentInfo(
     string Status,
     string? CancelReason,
     DateTime CreatedAt);
+
+/// <param name="AwaitingTomorrow">Consultas de amanhã (Brasília) aguardando a confirmação do paciente.</param>
+/// <param name="MissingOutcome">Consultas que já começaram e seguem sem realizada ou faltou.</param>
+/// <param name="RevokedWithUpcoming">Pacientes que revogaram o consentimento e têm consultas marcadas.</param>
+public sealed record AgendaSummary(int AwaitingTomorrow, int MissingOutcome, IReadOnlyList<RevokedPatient> RevokedWithUpcoming);
+
+public sealed record RevokedPatient(Guid PatientId, string FullName, int Upcoming, DateTime RevokedAt);
 
 public sealed record DoctorOption(Guid Id, string FullName, string Specialty, bool OffersTelehealth, bool OffersInPerson, int SlotMinutes);
 

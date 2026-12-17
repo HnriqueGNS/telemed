@@ -363,4 +363,58 @@ public sealed class AgendaTests : IDisposable
         Assert.DoesNotContain("Sigiloso", lembrete.TextBody);
         Assert.DoesNotContain("Lembrete", _factory.Emails.Para(email2)[^1].Subject);
     }
+
+    [Fact]
+    public async Task Resumo_do_painel_traz_pendencias_no_escopo_e_o_paciente_ve_o_endereco()
+    {
+        var clinica = await TestData.CriarClinicaAsync(_factory);
+        var recepcao = await EquipeAsync(clinica);
+        var (medico, medicoCliente) = await MedicoAsync(clinica, comConta: true);
+        var (outroMedico, _) = await MedicoAsync(clinica, nome: "Colega Resumo");
+        await OkJsonAsync(await recepcao.PutAsJsonAsync($"/api/doctors/{medico}/schedule", GradeManha));
+        await OkJsonAsync(await recepcao.PutAsJsonAsync($"/api/doctors/{outroMedico}/schedule", GradeManha));
+        var (p1, _, paciente1) = await PacienteAsync(clinica);
+        var (p2, _, _) = await PacienteAsync(clinica);
+
+        // Amanhã, aguardando: uma com cada médico. O paciente 1 revoga depois de marcado.
+        var amanha = (await HorariosAsync(recepcao, $"/api/doctors/{medico}/slots?from={Hoje(1)}&to={Hoje(1)}&type=telehealth"))[0];
+        var minha = (await OkJsonAsync(await recepcao.PostAsJsonAsync("/api/appointments", Marcacao(medico, amanha, p1)), HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        await OkJsonAsync(await recepcao.PostAsJsonAsync("/api/appointments", Marcacao(outroMedico, amanha, p2)), HttpStatusCode.Created);
+        Assert.Equal(HttpStatusCode.OK, (await paciente1.PostAsync("/api/consent/revoke", null)).StatusCode);
+
+        // Uma consulta do outro médico já começou, sem desfecho (simulado no banco).
+        var depois = (await HorariosAsync(recepcao, $"/api/doctors/{outroMedico}/slots?from={Hoje(3)}&to={Hoje(3)}&type=telehealth"))[0];
+        var passada = (await OkJsonAsync(await recepcao.PostAsJsonAsync("/api/appointments", Marcacao(outroMedico, depois, p2)), HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var a = await db.Appointments.IgnoreQueryFilters().FirstAsync(x => x.Id == passada);
+            a.StartsAt = DateTime.UtcNow.AddHours(-2);
+            a.EndsAt = DateTime.UtcNow.AddHours(-1.5);
+            using (db.UseClinicScope(clinica)) await db.SaveChangesAsync();
+        }
+
+        var resumo = await OkJsonAsync(await recepcao.GetAsync("/api/appointments/summary"));
+        Assert.Equal(2, resumo.GetProperty("awaitingTomorrow").GetInt32());
+        Assert.Equal(1, resumo.GetProperty("missingOutcome").GetInt32());
+        var revogado = Assert.Single(resumo.GetProperty("revokedWithUpcoming").EnumerateArray());
+        Assert.Equal(p1, revogado.GetProperty("patientId").GetGuid());
+        Assert.Equal(1, revogado.GetProperty("upcoming").GetInt32());
+
+        // O médico vê só o escopo dele: a consulta sem desfecho é do colega.
+        var doMedico = await OkJsonAsync(await medicoCliente!.GetAsync("/api/appointments/summary"));
+        Assert.Equal(1, doMedico.GetProperty("awaitingTomorrow").GetInt32());
+        Assert.Equal(0, doMedico.GetProperty("missingOutcome").GetInt32());
+        Assert.Single(doMedico.GetProperty("revokedWithUpcoming").EnumerateArray());
+
+        // Cancelada, a pendência de revogação some.
+        Assert.Equal(HttpStatusCode.OK, (await recepcao.PostAsJsonAsync($"/api/appointments/{minha}/cancel", new { reason = "clinic_request" })).StatusCode);
+        Assert.Empty((await OkJsonAsync(await recepcao.GetAsync("/api/appointments/summary"))).GetProperty("revokedWithUpcoming").EnumerateArray());
+
+        // O paciente não lê o resumo, mas lê o nome e o endereço da própria clínica.
+        Assert.Equal(HttpStatusCode.Forbidden, (await paciente1.GetAsync("/api/appointments/summary")).StatusCode);
+        var dadosClinica = await OkJsonAsync(await paciente1.GetAsync("/api/my/clinic"));
+        Assert.Equal("Clínica Teste", dadosClinica.GetProperty("name").GetString());
+        Assert.False(dadosClinica.TryGetProperty("cnpj", out _));
+    }
 }

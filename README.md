@@ -116,7 +116,7 @@ O guia [docs/implantacao.md](docs/implantacao.md) cobre a subida em um servidor 
   - [x] pacientes (ficha com CPF criptografado e mascarado, busca por nome ou CPF inteiro, convite pessoal de 7 dias, cadastro pelo link da clínica com CPF e nascimento, correção e visualização do CPF auditadas)
   - [x] médicos (cadastro e convite pela recepção ou admin, 2FA obrigatório no primeiro acesso, CRM/UF único por clínica, desativação e reativação pelo admin com auditoria)
   - [x] dados da clínica (nome, CNPJ e endereço, alterados só pelo admin, com auditoria)
-- [ ] **Etapa 4:** agenda e agendamento com lembretes (em andamento: API da agenda — grade semanal, bloqueios, horários livres, consultas da equipe e do paciente, lembrete por e-mail 24 h antes — e telas da equipe; faltam as telas do paciente e o painel)
+- [ ] **Etapa 4:** agenda e agendamento com lembretes (em andamento: API da agenda — grade semanal, bloqueios, horários livres, consultas da equipe e do paciente, lembrete por e-mail 24 h antes —, telas da equipe, telas do paciente e Painel com pendências; falta a revisão final da etapa)
 - [ ] **Etapa 5:** teleconsulta por vídeo
 - [ ] **Etapa 6:** prontuário eletrônico criptografado e auditado
 - [ ] **Etapa 7:** receitas e atestados com assinatura digital

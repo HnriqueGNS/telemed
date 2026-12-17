@@ -1,6 +1,6 @@
 # Agenda e agendamento (Etapa 4)
 
-Status: decisões aprovadas em 2026-12-16. Parte 1 (API e telas da equipe) em desenvolvimento; parte 2 (telas do paciente e Painel) a seguir.
+Status: decisões aprovadas em 2026-12-16. Parte 1 (API e telas da equipe) entregue; parte 2 (telas do paciente e Painel) em desenvolvimento.
 
 Complementa as decisões 1 a 5 de [telas-do-paciente.md](telas-do-paciente.md), que continuam valendo.
 
@@ -33,7 +33,7 @@ Complementa as decisões 1 a 5 de [telas-do-paciente.md](telas-do-paciente.md), 
 - **Auditoria:** criação, remarcação, confirmação, cancelamento e desfecho das consultas; alteração da grade e dos bloqueios.
 - **Isolamento:** toda leitura e escrita filtrada por `ClinicId`; o lembrete, que roda sem usuário, abre o escopo da clínica de cada consulta.
 
-## API (parte 1)
+## API
 
 Equipe (2FA obrigatório para médico e admin):
 
@@ -43,19 +43,26 @@ Equipe (2FA obrigatório para médico e admin):
 - `GET /api/appointments?from=&to=&doctorId=`: o médico só vê as dele.
 - `POST /api/appointments`, `POST /{id}/reschedule`, `POST /{id}/cancel` (recepção e admin).
 - `POST /{id}/outcome` (`completed` ou `no_show`): médico nas dele, recepção e admin.
+- `GET /api/appointments/summary` (parte 2): pendências do Painel — consultas de amanhã aguardando confirmação, consultas já começadas sem desfecho e pacientes que revogaram o consentimento e têm consultas marcadas. O médico recebe só as dele.
 
 Paciente:
 
 - `GET /api/my/doctors`: médicos ativos que atendem (nome, especialidade, tipos).
 - `GET /api/my/doctors/{id}/slots?from=&to=&type=`.
 - `GET /api/my/appointments`, `POST`, `POST /{id}/confirm`, `/cancel` e `/reschedule`.
+- `GET /api/my/clinic` (parte 2): nome e endereço da clínica, para a consulta presencial.
 
 ## Telas
 
 - **Parte 1, equipe:**
   - **Agenda:** dia por dia, filtro por médico, nova consulta (paciente, médico, tipo, dia e horário livre, motivo) e popup de detalhes com remarcar, cancelar e marcar realizada ou faltou.
   - **Médicos:** no detalhe do médico, popup "Agenda do médico" com duração, tipos, grade semanal e bloqueios.
-- **Parte 2, paciente e Painel:** Início e Minhas consultas (conforme telas-do-paciente.md) e o Painel da equipe com as consultas do dia e a pendência de revogação (decisão 3 de telas-do-paciente.md).
+- **Parte 2, paciente e Painel:**
+  - **Início do paciente:** próxima consulta em destaque (com o endereço, se presencial, e "Confirmar presença" quando a clínica marcou), próximas consultas, agendar e situação dos termos.
+  - **Minhas consultas:** abas Próximas e Anteriores, detalhes em popup, cancelar com motivo e remarcar só com 24 h ou mais; agendar em 3 etapas (médico, dia e horário, confirmação), sem oferecer horário que bata com outra consulta do paciente.
+  - **Termos desatualizados ou revogados:** aviso no topo e agendar e remarcar bloqueados; ver, confirmar e cancelar continuam.
+  - **Painel da equipe:** indicadores do dia, agenda de hoje e pendências (amanhã a confirmar, sem desfecho, revogação com consultas marcadas, que abre a ficha, e, para o admin, médicos sem 2FA).
+  - A sala de espera e o teste de câmera ficam para a Etapa 5 (teleconsulta).
 
 ## Critérios de aceite (parte 1)
 
@@ -65,3 +72,10 @@ Paciente:
 4. O médico só lê as próprias consultas e só marca o desfecho delas; não edita grade nem marca consultas.
 5. Consultas e horários de uma clínica nunca aparecem para outra.
 6. O lembrete sai uma vez, 24 h antes, sem dado de saúde.
+
+## Critérios de aceite (parte 2)
+
+1. O paciente agenda, confirma presença, remarca e cancela pelas telas, dentro das regras de 24 h, 2 h e 60 dias.
+2. Com os termos revogados ou desatualizados, agendar e remarcar ficam bloqueados na tela e na API; cancelar continua.
+3. O Painel mostra a pendência de revogação enquanto o paciente tiver consulta marcada; cancelada a consulta, ela some.
+4. O médico vê no Painel só as pendências das consultas dele; o paciente não lê o resumo.

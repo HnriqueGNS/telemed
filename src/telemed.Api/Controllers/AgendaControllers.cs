@@ -5,6 +5,7 @@ using telemed.Api.Contracts;
 using telemed.Api.Services;
 using telemed.Application.Abstractions;
 using telemed.Application.Agenda;
+using telemed.Application.Clinics;
 using telemed.Domain.Entities;
 using telemed.Infrastructure.Identity;
 
@@ -90,6 +91,10 @@ public class AppointmentsController(IAppointmentService appointments, ICurrentUs
     public async Task<IActionResult> Get(Guid id, CancellationToken ct) =>
         await appointments.GetAsync(id, OnlyDoctor, ct) is { } a ? Ok(AppointmentResponse.From(a)) : NotFound();
 
+    /// <summary>Pendências da agenda para o Painel. O médico vê só as das consultas dele.</summary>
+    [HttpGet("summary")]
+    public async Task<IActionResult> Summary(CancellationToken ct) => Ok(await appointments.SummaryAsync(OnlyDoctor, ct));
+
     /// <summary>Marcada pela clínica: nasce aguardando a confirmação do paciente, que recebe um e-mail.</summary>
     [Authorize(Roles = AgendaRoles.Editors)]
     [HttpPost]
@@ -145,8 +150,13 @@ public class AppointmentsController(IAppointmentService appointments, ICurrentUs
 [ApiController]
 [Route("api/my")]
 [Authorize(Roles = Roles.Patient)]
-public class MyAppointmentsController(IAppointmentService appointments, IScheduleService schedule) : ControllerBase
+public class MyAppointmentsController(IAppointmentService appointments, IScheduleService schedule, IClinicService clinics) : ControllerBase
 {
+    /// <summary>Nome e endereço da clínica, para a consulta presencial.</summary>
+    [HttpGet("clinic")]
+    public async Task<IActionResult> Clinic(CancellationToken ct) =>
+        await clinics.GetAsync(ct) is { } c ? Ok(new { name = c.Name, address = c.Address }) : NotFound();
+
     [HttpGet("doctors")]
     public async Task<IActionResult> Doctors(CancellationToken ct) => Ok(await appointments.ListBookableDoctorsAsync(ct));
 
