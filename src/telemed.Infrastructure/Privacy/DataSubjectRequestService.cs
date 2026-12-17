@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using telemed.Application.Abstractions;
 using telemed.Application.Auditing;
+using telemed.Application.ClinicalRecords;
 using telemed.Application.Privacy;
 using telemed.Domain.Entities;
 using telemed.Infrastructure.Identity;
@@ -13,7 +14,8 @@ public sealed class DataSubjectRequestService(
     AppDbContext db,
     UserManager<ApplicationUser> users,
     IAuditLog audit,
-    ICurrentUser currentUser) : IDataSubjectRequestService
+    ICurrentUser currentUser,
+    IClinicalRecordService records) : IDataSubjectRequestService
 {
     /// <summary>Nome mostrado no lugar do da conta depois da exclusão.</summary>
     public const string AnonymizedName = "Conta excluída";
@@ -32,7 +34,9 @@ public sealed class DataSubjectRequestService(
         [AuditActions.PatientCpfCorrected] = "Correção do CPF pela clínica",
         [AuditActions.PatientCpfViewed] = "Visualização do CPF pela equipe da clínica",
         [AuditActions.InviteSent] = "Envio do convite de acesso",
-        [AuditActions.InviteAccepted] = "Criação do acesso pelo convite"
+        [AuditActions.InviteAccepted] = "Criação do acesso pelo convite",
+        [AuditActions.RecordViewed] = "Leitura do prontuário por um médico da clínica",
+        [AuditActions.RecordSummaryUpdated] = "Atualização do resumo do prontuário"
     };
 
     public async Task<IReadOnlyList<DataSubjectRequestInfo>> ListMineAsync(Guid userId, CancellationToken ct = default)
@@ -257,6 +261,9 @@ public sealed class DataSubjectRequestService(
             .Select(a => new { a.OccurredAt, a.Action, IpAddress = a.ActorUserId == userId ? a.IpAddress : null })
             .ToListAsync(ct);
 
+        // Prontuário: resumo atual e evoluções finalizadas com adendos (spec prontuario, decisão 4).
+        var prontuario = patient is null ? null : Prontuario(await records.ExportAsync(patient.Id, ct));
+
         var data = new PersonalDataExport(
             DateTime.UtcNow,
             clinic,
@@ -265,6 +272,7 @@ public sealed class DataSubjectRequestService(
             consents,
             requests,
             logs.Select(l => new ExportRegistro(l.OccurredAt, ActionLabels.GetValueOrDefault(l.Action, l.Action), l.IpAddress)).ToList(),
+            prontuario,
             "Dados guardados pelo Telemed para esta clínica na data da geração. Para corrigir nome, CPF ou data de nascimento, fale com a recepção da clínica.");
 
         audit.Record(AuditActions.DataExportDownloaded, nameof(DataSubjectRequest), request.Id, null, userId);
@@ -345,4 +353,18 @@ public sealed class DataSubjectRequestService(
 
     private static DataSubjectRequestInfo Map(DataSubjectRequest r) =>
         new(r.Id, r.Type, r.Status, r.RequestedAt, r.DueAt, r.ResolvedAt, r.RefusalReason, r.ExportAvailableUntil);
+
+    private static ExportProntuario Prontuario(PatientRecordExport r) => new(
+        r.Summary is null ? null : new ExportResumoClinico(r.Summary.Allergies, r.Summary.Medications, r.Summary.Problems, r.Summary.History, r.Summary.DoctorName, r.Summary.UpdatedAt),
+        r.Notes.Select(n => new ExportEvolucao(
+            n.AppointmentStartsAt,
+            n.AppointmentType == AppointmentTypes.Telehealth ? "Teleconsulta" : "Presencial",
+            n.DoctorName,
+            n.Subjective,
+            n.Objective,
+            n.Assessment,
+            n.Plan,
+            n.Cid10,
+            n.FinalizedAt,
+            n.Addenda.Select(a => new ExportAdendo(a.CreatedAt, a.DoctorName, a.Text)).ToList())).ToList());
 }

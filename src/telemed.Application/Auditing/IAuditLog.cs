@@ -68,4 +68,10 @@ public static class AuditActions
     public const string TeleconsultStarted = "teleconsult.started";
     public const string TeleconsultJoined = "teleconsult.joined";
     public const string TeleconsultEnded = "teleconsult.ended";
+    /// <summary>Prontuário (spec prontuario): nunca com conteúdo clínico nos dados.</summary>
+    public const string RecordViewed = "record.viewed";
+    public const string RecordSummaryUpdated = "record.summary_updated";
+    public const string RecordNoteSaved = "record.note_saved";
+    public const string RecordNoteFinalized = "record.note_finalized";
+    public const string RecordAddendumAdded = "record.addendum_added";
 }

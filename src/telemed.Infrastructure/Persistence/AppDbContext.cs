@@ -41,6 +41,9 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetC
     public DbSet<DoctorScheduleRule> DoctorScheduleRules => Set<DoctorScheduleRule>();
     public DbSet<DoctorBlock> DoctorBlocks => Set<DoctorBlock>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
+    public DbSet<ClinicalNote> ClinicalNotes => Set<ClinicalNote>();
+    public DbSet<ClinicalAddendum> ClinicalAddenda => Set<ClinicalAddendum>();
+    public DbSet<ClinicalSummary> ClinicalSummaries => Set<ClinicalSummary>();
 
     /// <summary>Chaves do cookie de sessão, cifradas com a chave dos campos sensíveis (FieldEncryptorXmlEncryptor).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -107,6 +110,30 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetC
         b.Entity<Appointment>().Property(a => a.CancelReason).HasMaxLength(30);
 
         b.Entity<IdentityUserToken<Guid>>().Property(t => t.Value).HasConversion(encryptedNullable);
+
+        // Prontuário (spec prontuario): todo texto clínico cifrado; uma evolução por consulta.
+        b.Entity<ClinicalNote>().HasIndex(n => n.AppointmentId).IsUnique();
+        b.Entity<ClinicalNote>().HasIndex(n => new { n.ClinicId, n.PatientId, n.CreatedAt });
+        b.Entity<ClinicalNote>().Property(n => n.Status).HasMaxLength(10).IsConcurrencyToken();
+        b.Entity<ClinicalNote>().Property(n => n.Subjective).HasConversion(encryptedNullable);
+        b.Entity<ClinicalNote>().Property(n => n.Objective).HasConversion(encryptedNullable);
+        b.Entity<ClinicalNote>().Property(n => n.Assessment).HasConversion(encryptedNullable);
+        b.Entity<ClinicalNote>().Property(n => n.Plan).HasConversion(encryptedNullable);
+        b.Entity<ClinicalNote>().Property(n => n.Cid10).HasConversion(encryptedNullable);
+        b.Entity<ClinicalNote>().HasOne<Appointment>().WithMany().HasForeignKey(n => n.AppointmentId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<ClinicalNote>().HasOne<Patient>().WithMany().HasForeignKey(n => n.PatientId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<ClinicalNote>().HasOne<Doctor>().WithMany().HasForeignKey(n => n.DoctorId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<ClinicalAddendum>().HasIndex(x => new { x.ClinicId, x.NoteId });
+        b.Entity<ClinicalAddendum>().Property(x => x.Text).HasConversion(encrypted);
+        b.Entity<ClinicalAddendum>().HasOne<ClinicalNote>().WithMany().HasForeignKey(x => x.NoteId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<ClinicalAddendum>().HasOne<Doctor>().WithMany().HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<ClinicalSummary>().HasIndex(x => new { x.ClinicId, x.PatientId, x.CreatedAt });
+        b.Entity<ClinicalSummary>().Property(x => x.Allergies).HasConversion(encryptedNullable);
+        b.Entity<ClinicalSummary>().Property(x => x.Medications).HasConversion(encryptedNullable);
+        b.Entity<ClinicalSummary>().Property(x => x.Problems).HasConversion(encryptedNullable);
+        b.Entity<ClinicalSummary>().Property(x => x.History).HasConversion(encryptedNullable);
+        b.Entity<ClinicalSummary>().HasOne<Patient>().WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<ClinicalSummary>().HasOne<Doctor>().WithMany().HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Restrict);
 
         // Isolamento entre as clínicas: aplicado a toda entidade ITenantEntity, inclusive às futuras.
         foreach (var entityType in b.Model.GetEntityTypes()

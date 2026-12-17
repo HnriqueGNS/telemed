@@ -63,7 +63,8 @@ public sealed record RoomInfo(
     string DoctorName,
     bool PatientWaiting,
     string? Token,
-    string Status);
+    string Status,
+    Guid PatientId);
 
 public sealed record RoomResult(RoomError Error, RoomInfo? Room = null)
 {

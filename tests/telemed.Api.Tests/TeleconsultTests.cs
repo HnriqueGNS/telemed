@@ -157,7 +157,7 @@ public sealed class TeleconsultTests : IDisposable
     }
 
     [Fact]
-    public void Token_do_LiveKit_tem_a_sala_a_pessoa_e_validade_curta()
+    public async Task Token_do_LiveKit_tem_a_sala_a_pessoa_e_validade_curta()
     {
         var segredo = new string('s', 40);
         var rooms = new LiveKitRooms(new HttpClient(), Options.Create(new LiveKitOptions { ApiUrl = "http://livekit:7880", ApiKey = "chave-teste", ApiSecret = segredo }), TimeProvider.System);
@@ -165,12 +165,12 @@ public sealed class TeleconsultTests : IDisposable
         var pessoa = Guid.NewGuid();
         var token = rooms.JoinToken("sala-1", pessoa, "Pessoa Teste");
 
-        var resultado = new JsonWebTokenHandler().ValidateTokenAsync(token, new TokenValidationParameters
+        var resultado = await new JsonWebTokenHandler().ValidateTokenAsync(token, new TokenValidationParameters
         {
             ValidIssuer = "chave-teste",
             ValidateAudience = false,
             IssuerSigningKey = new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(segredo))
-        }).GetAwaiter().GetResult();
+        });
         Assert.True(resultado.IsValid);
         var jwt = (JsonWebToken)resultado.SecurityToken;
         Assert.Equal(pessoa.ToString(), jwt.Subject);
