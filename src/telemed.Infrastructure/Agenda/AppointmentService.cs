@@ -301,7 +301,7 @@ public sealed class AppointmentService(
         (await (from a in query
                join p in db.Patients on a.PatientId equals p.Id
                join d in db.Doctors on a.DoctorId equals d.Id
-               select new AppointmentInfo(a.Id, p.Id, p.UserId, p.FullName, d.Id, d.FullName, d.Specialty,
+               select new AppointmentInfo(a.Id, p.Id, p.UserId, p.FullName, d.Id, d.UserId, d.FullName, d.Specialty,
                    a.StartsAt, a.EndsAt, a.Type, a.Reason, a.Status, a.CancelReason, a.CreatedAt))
             .ToListAsync(ct)).OrderBy(a => a.StartsAt).ToList();
 }

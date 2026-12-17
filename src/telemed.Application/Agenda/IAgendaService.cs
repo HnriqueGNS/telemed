@@ -58,6 +58,7 @@ public sealed record AppointmentInfo(
     Guid PatientUserId,
     string PatientName,
     Guid DoctorId,
+    Guid DoctorUserId,
     string DoctorName,
     string DoctorSpecialty,
     DateTime StartsAt,

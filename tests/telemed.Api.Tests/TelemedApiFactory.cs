@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using telemed.Application.Abstractions;
 using telemed.Application.Email;
+using telemed.Application.Teleconsult;
 using telemed.Infrastructure.Persistence;
 using telemed.Infrastructure.Security;
 
@@ -43,6 +44,9 @@ public sealed class TelemedApiFactory : WebApplicationFactory<Program>
 
     /// <summary>E-mails "enviados" pela API, no lugar do provedor de arquivo.</summary>
     public CaixaDeEmails Emails { get; } = new();
+
+    /// <summary>Servidor de vídeo falso, no lugar do LiveKit.</summary>
+    public SalasDeVideoFalsas Rooms { get; } = new();
 
     public TelemedApiFactory(Dictionary<string, string?>? settings = null, SqliteConnection? sharedConnection = null)
     {
@@ -102,6 +106,9 @@ public sealed class TelemedApiFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(Emails);
+
+            services.RemoveAll<IVideoRooms>();
+            services.AddSingleton<IVideoRooms>(Rooms);
 
             if (RemoteIp is not null)
             {

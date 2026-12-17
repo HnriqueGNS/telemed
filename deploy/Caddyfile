@@ -1,5 +1,5 @@
 # Borda do Telemed: HTTPS automático (Let's Encrypt) para {$DOMAIN}.
-# /api e /health vão para a API; o resto, para o front. O Caddy ignora X-Forwarded-For vindo de fora
+# /api e /health vão para a API, /rtc para o LiveKit (vídeo); o resto, para o front. O Caddy ignora X-Forwarded-For vindo de fora
 # e envia o IP real do cliente, em que a API confia só porque vem deste IP fixo.
 {$DOMAIN} {
 	encode zstd gzip
@@ -15,6 +15,11 @@
 
 	handle /health {
 		reverse_proxy api:8080
+	}
+
+	# Sinalização do vídeo da teleconsulta (WebSocket do LiveKit), no mesmo domínio: a CSP do front não muda.
+	handle /rtc* {
+		reverse_proxy livekit:7880
 	}
 
 	handle {

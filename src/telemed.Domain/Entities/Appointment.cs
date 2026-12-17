@@ -23,6 +23,15 @@ public class Appointment : ITenantEntity
     public DateTime? CancelledAt { get; set; }
     public DateTime? ReminderSentAt { get; set; }
 
+    /// <summary>Teleconsulta: último aviso da tela do paciente na sala de espera.</summary>
+    public DateTime? PatientWaitingAt { get; set; }
+
+    /// <summary>Teleconsulta: quando o médico iniciou a chamada (a sala de vídeo passa a existir).</summary>
+    public DateTime? CallStartedAt { get; set; }
+
+    /// <summary>Teleconsulta: quando o médico encerrou (a sala de vídeo é apagada).</summary>
+    public DateTime? CallEndedAt { get; set; }
+
     public bool IsActive => Status is AppointmentStatuses.AwaitingConfirmation or AppointmentStatuses.Confirmed;
 }
 

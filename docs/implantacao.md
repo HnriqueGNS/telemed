@@ -1,12 +1,13 @@
 # Implantação
 
-Como colocar o Telemed no ar em um servidor com Docker. O conjunto fica em `deploy/` e sobe cinco containers:
+Como colocar o Telemed no ar em um servidor com Docker. O conjunto fica em `deploy/` e sobe seis containers:
 
 | Container | Papel |
 |---|---|
-| `edge` | Caddy: HTTPS automático (Let's Encrypt), HSTS e roteamento: `/api` e `/health` para a API, o resto para o front |
+| `edge` | Caddy: HTTPS automático (Let's Encrypt), HSTS e roteamento: `/api` e `/health` para a API, `/rtc` para o vídeo, o resto para o front |
 | `api` | API (.NET), aplica as migrations ao subir |
 | `web` | Front (nginx sem privilégios, só arquivos estáticos, com CSP) |
+| `livekit` | Vídeo da teleconsulta (LiveKit, sem gravação). Abre só as portas de mídia: TCP 7881 e UDP 7882 |
 | `db` | PostgreSQL 16, sem porta aberta no servidor |
 | `backup` | `pg_dump` diário, guardado por `BACKUP_RETENTION_DAYS` dias |
 
@@ -14,7 +15,7 @@ Este guia cobre a parte técnica. A conformidade com a LGPD depende também da o
 
 ## Requisitos
 
-- Servidor Linux com Docker Engine e o plugin Compose, portas 80 e 443 abertas.
+- Servidor Linux com Docker Engine e o plugin Compose, portas 80 e 443 abertas, e TCP 7881 e UDP 7882 para o vídeo da teleconsulta.
 - Um domínio (ex.: `telemed.suaclinica.com.br`) apontado (registro A/AAAA) para o servidor.
 - Uma conta SMTP de um provedor de e-mail transacional. O domínio do remetente precisa de SPF, DKIM e DMARC: sem eles, os convites caem no spam ou são recusados.
 - Os dois repositórios clonados lado a lado:
@@ -33,6 +34,7 @@ chmod 600 .env
 openssl rand -base64 32   # ENCRYPTION_KEY
 openssl rand -base64 32   # ENCRYPTION_HMAC_KEY
 openssl rand -base64 24   # POSTGRES_PASSWORD
+docker run --rm livekit/livekit-server:v1.14.1 generate-keys   # LIVEKIT_API_KEY e LIVEKIT_API_SECRET
 ```
 
 Preencha o `.env` (cada variável está explicada no arquivo). Guarde uma cópia das duas chaves de criptografia **fora do servidor**, em um cofre de senhas: sem elas, os dados sensíveis do banco e dos backups ficam ilegíveis. Nunca troque as chaves depois de entrar com dados.
@@ -116,9 +118,10 @@ O software sozinho não garante conformidade com a LGPD nem com as normas do CFM
 - Contratos de operador com os provedores de hospedagem e de e-mail, de preferência com dados no Brasil.
 - Relatório de impacto (RIPD) para o tratamento de dados de saúde.
 - Cópias de segurança fora do servidor, restauração testada e chaves guardadas em cofre.
-- Acesso ao servidor restrito (chave SSH, sem senha), sistema atualizado e firewall só com 22, 80 e 443.
+- Acesso ao servidor restrito (chave SSH, sem senha), sistema atualizado e firewall só com 22, 80, 443, 7881 (TCP) e 7882 (UDP).
 
 ## Limitações conhecidas
 
 - Não há cadastro de usuários da recepção pela tela: por enquanto, o admin faz o trabalho da recepção.
-- Agenda, teleconsulta, prontuário, receitas e pagamentos ainda não existem (Etapas 4 a 8 do roadmap).
+- Prontuário, receitas e pagamentos ainda não existem (Etapas 6 a 8 do roadmap).
+- Vídeo em redes muito restritas: quem só consegue sair pela porta 443 (algumas redes corporativas) não conecta a mídia. Resolver isso pede um TURN sobre TLS (o LiveKit tem um embutido, com certificado e domínio próprios), que ainda não está configurado.
