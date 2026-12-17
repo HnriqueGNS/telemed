@@ -16,8 +16,9 @@ public record RoomResponse(
     string DoctorName,
     bool PatientWaiting,
     string? Token,
-    string Status)
+    string Status,
+    Guid PatientId)
 {
     public static RoomResponse From(RoomInfo r) => new(r.AppointmentId, r.State, AgendaJson.Utc(r.OpensAt), AgendaJson.Utc(r.ClosesAt),
-        AgendaJson.Utc(r.StartsAt), r.PatientName, r.DoctorName, r.PatientWaiting, r.Token, r.Status);
+        AgendaJson.Utc(r.StartsAt), r.PatientName, r.DoctorName, r.PatientWaiting, r.Token, r.Status, r.PatientId);
 }

@@ -159,7 +159,7 @@ public sealed class TeleconsultService(
             : RoomStates.Waiting;
         var waiting = a.PatientWaitingAt is { } w && Now - w <= WaitingFresh;
         return new RoomInfo(a.Id, state, a.StartsAt - OpensBefore, a.EndsAt + ClosesAfter, a.StartsAt,
-            row.PatientName, row.DoctorName, waiting, token, a.Status);
+            row.PatientName, row.DoctorName, waiting, token, a.Status, a.PatientId);
     }
 
     /// <summary>Consulta com os nomes e as contas do paciente e do médico; filtros aplicados antes da projeção.</summary>
