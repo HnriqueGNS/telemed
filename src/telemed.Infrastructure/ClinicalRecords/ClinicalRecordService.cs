@@ -14,7 +14,7 @@ public sealed partial class ClinicalRecordService(AppDbContext db, IAuditLog aud
     public static readonly TimeSpan WritableBefore = TimeSpan.FromMinutes(15);
 
     /// <summary>Vínculo: consulta realizada ou ativa com o paciente (decisão 2).</summary>
-    private static readonly string[] LinkStatuses =
+    internal static readonly string[] LinkStatuses =
         [AppointmentStatuses.Completed, AppointmentStatuses.AwaitingConfirmation, AppointmentStatuses.Confirmed];
 
     /// <summary>Evolução só em consulta ativa ou realizada (não cancelada nem com falta).</summary>

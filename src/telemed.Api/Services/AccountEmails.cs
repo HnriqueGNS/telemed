@@ -120,6 +120,18 @@ public sealed class AccountEmails(IEmailSender sender, IOptions<EmailOptions> op
             Se não puder comparecer, fale com a clínica.
             """, ct);
 
+    /// <summary>Documento novo na conta. Não diz qual (receita, atestado ou exames) nem quem emitiu.</summary>
+    public Task<bool> SendDocumentAvailableAsync(string to, CancellationToken ct = default) =>
+        SendAsync(to, "document-available", "Você tem um novo documento no Telemed", $"{options.Value.LinkBaseUrl!.TrimEnd('/')}/documentos", """
+            Olá,
+
+            A sua clínica emitiu um novo documento para você. Para ver e baixar, entre na sua conta, em Meus documentos:
+
+            {0}
+
+            Por segurança, o documento não vai anexado a este e-mail.
+            """, ct);
+
     private string ConsultasLink() => $"{options.Value.LinkBaseUrl!.TrimEnd('/')}/consultas";
 
     private static string TypeLabel(string type) => type == AppointmentTypes.Telehealth ? "uma teleconsulta" : "uma consulta presencial";

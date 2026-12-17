@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using telemed.Application.Abstractions;
 using telemed.Application.Auditing;
 using telemed.Application.ClinicalRecords;
+using telemed.Application.Documents;
 using telemed.Application.Privacy;
 using telemed.Domain.Entities;
 using telemed.Infrastructure.Identity;
@@ -15,7 +16,8 @@ public sealed class DataSubjectRequestService(
     UserManager<ApplicationUser> users,
     IAuditLog audit,
     ICurrentUser currentUser,
-    IClinicalRecordService records) : IDataSubjectRequestService
+    IClinicalRecordService records,
+    IMedicalDocumentService documents) : IDataSubjectRequestService
 {
     /// <summary>Nome mostrado no lugar do da conta depois da exclusão.</summary>
     public const string AnonymizedName = "Conta excluída";
@@ -264,6 +266,22 @@ public sealed class DataSubjectRequestService(
         // Prontuário: resumo atual e evoluções finalizadas com adendos (spec prontuario, decisão 4).
         var prontuario = patient is null ? null : Prontuario(await records.ExportAsync(patient.Id, ct));
 
+        // Documentos assinados (spec documentos); os que aguardam assinatura ficam fora.
+        var documentos = patient is null ? [] : (await documents.ExportAsync(patient.Id, ct))
+            .Select(d => new ExportDocumento(
+                d.Type switch
+                {
+                    MedicalDocumentTypes.Prescription => "Receita",
+                    MedicalDocumentTypes.Certificate => "Atestado",
+                    _ => "Pedido de exames"
+                },
+                d.Status == MedicalDocumentStatuses.Cancelled ? "Cancelado" : "Assinado",
+                d.DoctorName,
+                d.AppointmentStartsAt,
+                d.SignedAt,
+                d.CancelledAt))
+            .ToList();
+
         var data = new PersonalDataExport(
             DateTime.UtcNow,
             clinic,
@@ -273,6 +291,7 @@ public sealed class DataSubjectRequestService(
             requests,
             logs.Select(l => new ExportRegistro(l.OccurredAt, ActionLabels.GetValueOrDefault(l.Action, l.Action), l.IpAddress)).ToList(),
             prontuario,
+            documentos,
             "Dados guardados pelo Telemed para esta clínica na data da geração. Para corrigir nome, CPF ou data de nascimento, fale com a recepção da clínica.");
 
         audit.Record(AuditActions.DataExportDownloaded, nameof(DataSubjectRequest), request.Id, null, userId);

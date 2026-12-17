@@ -72,6 +72,7 @@ public sealed record PersonalDataExport(
     IReadOnlyList<ExportPedido> Pedidos,
     IReadOnlyList<ExportRegistro> RegistrosDeAcesso,
     ExportProntuario? Prontuario,
+    IReadOnlyList<ExportDocumento> Documentos,
     string Observacao);
 
 public sealed record ExportConta(string Nome, string? Email, bool EmailConfirmado, string? Telefone, bool VerificacaoEmDuasEtapas);
@@ -85,6 +86,9 @@ public sealed record ExportPedido(string Tipo, string Situacao, DateTime PedidoE
 public sealed record ExportRegistro(DateTime Quando, string Acao, string? Ip);
 
 /// <summary>Prontuário: resumo atual e evoluções finalizadas, sem rascunhos.</summary>
+/// <summary>Receita, atestado ou pedido de exames assinado (o PDF se baixa pela conta, em Meus documentos).</summary>
+public sealed record ExportDocumento(string Tipo, string Situacao, string Medico, DateTime Consulta, DateTime? AssinadoEm, DateTime? CanceladoEm);
+
 public sealed record ExportProntuario(ExportResumoClinico? Resumo, IReadOnlyList<ExportEvolucao> Evolucoes);
 
 public sealed record ExportResumoClinico(string? Alergias, string? Medicamentos, string? Problemas, string? Antecedentes, string AtualizadoPor, DateTime AtualizadoEm);

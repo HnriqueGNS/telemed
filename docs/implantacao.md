@@ -123,5 +123,6 @@ O software sozinho não garante conformidade com a LGPD nem com as normas do CFM
 ## Limitações conhecidas
 
 - Não há cadastro de usuários da recepção pela tela: por enquanto, o admin faz o trabalho da recepção.
-- Prontuário, receitas e pagamentos ainda não existem (Etapas 6 a 8 do roadmap).
+- Receitas, atestados e pedidos de exames só são emitidos com um PSC configurado (`SIGNATURE_PROVIDER=Psc` e as variáveis `PSC_*` no `.env`), o que exige contrato com o prestador. Sem ele, a emissão fica indisponível e o restante funciona.
+- Pagamentos ainda não existem (Etapa 8 do roadmap).
 - Vídeo em redes muito restritas: quem só consegue sair pela porta 443 (algumas redes corporativas) não conecta a mídia. Resolver isso pede um TURN sobre TLS (o LiveKit tem um embutido, com certificado e domínio próprios), que ainda não está configurado.

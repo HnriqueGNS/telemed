@@ -24,6 +24,8 @@ using telemed.Infrastructure.Video;
 using telemed.Application.Teleconsult;
 using telemed.Application.ClinicalRecords;
 using telemed.Infrastructure.ClinicalRecords;
+using telemed.Application.Documents;
+using telemed.Infrastructure.Documents;
 using telemed.Infrastructure.Identity;
 using telemed.Infrastructure.Clinics;
 using telemed.Infrastructure.Doctors;
@@ -67,6 +69,8 @@ builder.Services.Configure<LiveKitOptions>(builder.Configuration.GetSection(Live
 builder.Services.AddHttpClient<IVideoRooms, LiveKitRooms>(c => c.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddScoped<ITeleconsultService, TeleconsultService>();
 builder.Services.AddScoped<IClinicalRecordService, ClinicalRecordService>();
+builder.Services.AddTelemedSignature(builder.Configuration, builder.Environment);
+builder.Services.AddScoped<IMedicalDocumentService, MedicalDocumentService>();
 builder.Services.AddSingleton<AppointmentReminderService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<AppointmentReminderService>());
 builder.Services.AddScoped<IClinicService, ClinicService>();
@@ -138,6 +142,11 @@ var app = builder.Build();
 app.Services.GetRequiredService<IFieldEncryptor>();
 // Idem para o envio de e-mail (provedor e endereço dos links).
 app.Services.GetRequiredService<telemed.Application.Email.IEmailSender>();
+// Idem para a assinatura dos documentos com o PSC incompleto (sem PSC, a emissão só fica indisponível).
+using (var signatureScope = app.Services.CreateScope())
+{
+    signatureScope.ServiceProvider.GetRequiredService<IDocumentSigner>();
+}
 
 using (var scope = app.Services.CreateScope())
 {

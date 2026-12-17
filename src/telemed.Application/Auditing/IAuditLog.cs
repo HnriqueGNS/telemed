@@ -74,4 +74,10 @@ public static class AuditActions
     public const string RecordNoteSaved = "record.note_saved";
     public const string RecordNoteFinalized = "record.note_finalized";
     public const string RecordAddendumAdded = "record.addendum_added";
+    public const string DocumentCreated = "document.created";
+    public const string DocumentSigned = "document.signed";
+    public const string DocumentSignatureFailed = "document.signature_failed";
+    public const string DocumentDiscarded = "document.discarded";
+    public const string DocumentCancelled = "document.cancelled";
+    public const string DocumentDownloaded = "document.downloaded";
 }
