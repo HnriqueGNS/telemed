@@ -43,7 +43,7 @@ O front-end fica em um repositório separado: [telemed-web](https://github.com/H
 **Pré-requisitos:** .NET SDK 10, Docker Desktop e Git.
 
 ```powershell
-# 1. Subir o PostgreSQL
+# 1. Subir o PostgreSQL e o servidor de vídeo da teleconsulta (LiveKit)
 docker compose up -d
 
 # 2. Aplicar as migrations
@@ -104,20 +104,20 @@ O guia [docs/implantacao.md](docs/implantacao.md) cobre a subida em um servidor 
 ## Roadmap
 
 - [x] **Etapa 1:** fundação (solução .NET, PostgreSQL, Identity, perfis, entidades base, multi-clínica)
-- [ ] **Etapa 2:** registro/login, 2FA, criptografia de campos sensíveis, auditoria e consentimento
+- [x] **Etapa 2:** registro/login, 2FA, criptografia de campos sensíveis, auditoria e consentimento
   - [x] registro/login
   - [x] 2FA
   - [x] criptografia de campos sensíveis
   - [x] auditoria (trilha só de inclusão com aceites, revogações, publicação de termos, confirmação de e-mail, redefinição de senha, pedidos do titular, cadastro e correção das fichas e visualização do CPF)
-  - [ ] consentimento (em andamento: termos versionados por clínica, aceite no cadastro, revogação e re-aceite; o paciente sem consentimento vigente já não agenda nem remarca; falta o bloqueio da teleconsulta, que depende da Etapa 5)
+  - [x] consentimento (termos versionados por clínica, aceite no cadastro, revogação e re-aceite; o paciente sem consentimento vigente não agenda, não remarca nem entra na teleconsulta)
   - [x] confirmação de e-mail do paciente e recuperação de senha (envio por arquivo em desenvolvimento; o provedor de produção ainda não foi escolhido)
   - [x] pedidos do titular (cópia e exclusão viram pendências para o admin, com prazo de 15 dias; a cópia é baixada pelo paciente na conta, a exclusão anonimiza a conta e guarda a ficha, os aceites e a auditoria, e o admin pode recusar com motivo; o prontuário entra na cópia quando existir, na Etapa 6)
 - [ ] **Etapa 3:** cadastros de pacientes, médicos e clínica
   - [x] pacientes (ficha com CPF criptografado e mascarado, busca por nome ou CPF inteiro, convite pessoal de 7 dias, cadastro pelo link da clínica com CPF e nascimento, correção e visualização do CPF auditadas)
   - [x] médicos (cadastro e convite pela recepção ou admin, 2FA obrigatório no primeiro acesso, CRM/UF único por clínica, desativação e reativação pelo admin com auditoria)
   - [x] dados da clínica (nome, CNPJ e endereço, alterados só pelo admin, com auditoria)
-- [ ] **Etapa 4:** agenda e agendamento com lembretes (em andamento: API da agenda — grade semanal, bloqueios, horários livres, consultas da equipe e do paciente, lembrete por e-mail 24 h antes —, telas da equipe, telas do paciente e Painel com pendências; falta a revisão final da etapa)
-- [ ] **Etapa 5:** teleconsulta por vídeo
+- [x] **Etapa 4:** agenda e agendamento com lembretes (grade semanal, bloqueios, horários livres, consultas da equipe e do paciente, lembrete por e-mail 24 h antes, telas da equipe e do paciente e Painel com pendências)
+- [ ] **Etapa 5:** teleconsulta por vídeo (em andamento: LiveKit próprio, sem gravação; sala de espera 15 min antes, o médico admite e encerra registrando o desfecho)
 - [ ] **Etapa 6:** prontuário eletrônico criptografado e auditado
 - [ ] **Etapa 7:** receitas e atestados com assinatura digital
 - [ ] **Etapa 8:** pagamentos e painel administrativo

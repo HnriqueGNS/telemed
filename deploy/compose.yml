@@ -1,7 +1,8 @@
 # Implantação em um servidor com Docker (guia: docs/implantacao.md).
 #   cd deploy && cp env.example .env   # preencha os valores
 #   docker compose up -d --build
-# Caddy (borda, HTTPS automático) → /api para a API e o resto para o front. O Postgres não abre porta no host.
+# Caddy (borda, HTTPS automático) → /api para a API, /rtc para o vídeo (LiveKit) e o resto para o front.
+# O Postgres não abre porta no host; o LiveKit abre só as portas de mídia (TCP 7881 e UDP 7882).
 
 name: telemed
 
@@ -49,6 +50,9 @@ services:
       Email__Smtp__Password: ${SMTP_PASSWORD:-}
       Email__Smtp__FromAddress: ${SMTP_FROM:?defina SMTP_FROM no .env}
       Email__Smtp__FromName: ${SMTP_FROM_NAME:-Telemed}
+      LiveKit__ApiUrl: http://livekit:7880
+      LiveKit__ApiKey: ${LIVEKIT_API_KEY:?defina LIVEKIT_API_KEY no .env}
+      LiveKit__ApiSecret: ${LIVEKIT_API_SECRET:?defina LIVEKIT_API_SECRET no .env}
     security_opt: ["no-new-privileges:true"]
     logging: *logs
     networks: [interna]
@@ -62,10 +66,27 @@ services:
     logging: *logs
     networks: [interna]
 
+  # Vídeo da teleconsulta (LiveKit). Sinalização pelo Caddy (/rtc); mídia direto nas portas abaixo.
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    restart: unless-stopped
+    command: ["--config", "/etc/livekit.yaml"]
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
+    ports:
+      - "7881:7881"
+      - "7882:7882/udp"
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    logging: *logs
+    networks: [interna]
+
   edge:
     image: caddy:2.10-alpine
     restart: unless-stopped
-    depends_on: [api, web]
+    depends_on: [api, web, livekit]
     environment:
       DOMAIN: ${DOMAIN}
     ports:

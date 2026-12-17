@@ -47,10 +47,11 @@ public record AppointmentResponse(
     string Type,
     string Reason,
     string Status,
-    string? CancelReason)
+    string? CancelReason,
+    Guid DoctorUserId)
 {
     public static AppointmentResponse From(AppointmentInfo a) => new(a.Id, a.PatientId, a.PatientName, a.DoctorId, a.DoctorName,
-        AgendaJson.Utc(a.StartsAt), AgendaJson.Utc(a.EndsAt), a.Type, a.Reason, a.Status, a.CancelReason);
+        AgendaJson.Utc(a.StartsAt), AgendaJson.Utc(a.EndsAt), a.Type, a.Reason, a.Status, a.CancelReason, a.DoctorUserId);
 }
 
 /// <summary>Consulta para o próprio paciente: sem dados de outros pacientes.</summary>

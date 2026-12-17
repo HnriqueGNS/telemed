@@ -65,4 +65,7 @@ public static class AuditActions
     /// <summary>Realizada ou faltou; o complemento diz qual.</summary>
     public const string AppointmentOutcome = "appointment.outcome";
     public const string AppointmentReminderSent = "appointment.reminder_sent";
+    public const string TeleconsultStarted = "teleconsult.started";
+    public const string TeleconsultJoined = "teleconsult.joined";
+    public const string TeleconsultEnded = "teleconsult.ended";
 }

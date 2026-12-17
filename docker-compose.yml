@@ -15,6 +15,27 @@ services:
       timeout: 5s
       retries: 10
 
+  # Vídeo da teleconsulta para desenvolvimento (LiveKit). A chave e o segredo são só locais,
+  # os mesmos de src/telemed.Api/appsettings.Development.json. O front (Vite) encaminha /rtc para cá.
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    environment:
+      LIVEKIT_KEYS: "devkey: dev-somente-local-telemed-livekit-0001"
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          node_ip: 127.0.0.1
+        room:
+          auto_create: false
+          max_participants: 2
+          empty_timeout: 600
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "7882:7882/udp"
+
   # API em container, opcional: docker compose --profile api up -d
   # Precisa de ENCRYPTION_KEY e ENCRYPTION_HMAC_KEY no .env (as mesmas da API local, se usar o mesmo banco).
   api:
