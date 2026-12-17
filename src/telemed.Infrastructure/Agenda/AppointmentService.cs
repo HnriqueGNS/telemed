@@ -71,6 +71,41 @@ public sealed class AppointmentService(
         return await SaveAsync(appt, ct);
     }
 
+    public async Task<AgendaSummary> SummaryAsync(Guid? onlyDoctorUserId, CancellationToken ct = default)
+    {
+        var now = Now;
+        var tomorrow = ClinicTime.Today(now).AddDays(1);
+        var tomorrowStart = ClinicTime.ToUtc(tomorrow, TimeOnly.MinValue);
+        var tomorrowEnd = ClinicTime.ToUtc(tomorrow.AddDays(1), TimeOnly.MinValue);
+        var active = Scoped(onlyDoctorUserId)
+            .Where(a => a.Status == AppointmentStatuses.AwaitingConfirmation || a.Status == AppointmentStatuses.Confirmed);
+
+        var awaiting = await active.CountAsync(a => a.Status == AppointmentStatuses.AwaitingConfirmation
+                                                    && a.StartsAt >= tomorrowStart && a.StartsAt < tomorrowEnd, ct);
+        var missing = await active.CountAsync(a => a.StartsAt <= now, ct);
+
+        // Pacientes com consulta futura marcada cujo último aceite dos termos foi revogado.
+        var upcoming = await (from a in active.Where(a => a.StartsAt > now)
+                              join p in db.Patients on a.PatientId equals p.Id
+                              group a by new { p.Id, p.UserId, p.FullName } into g
+                              select new { g.Key.Id, g.Key.UserId, g.Key.FullName, Count = g.Count() })
+            .ToListAsync(ct);
+        var userIds = upcoming.Select(u => u.UserId).ToList();
+        var lastConsents = (await db.Consents
+                .Where(c => userIds.Contains(c.UserId) && c.Type == ConsentTypes.Terms)
+                .Select(c => new { c.UserId, c.GrantedAt, c.RevokedAt })
+                .ToListAsync(ct))
+            .GroupBy(c => c.UserId)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(c => c.GrantedAt).First());
+        var revoked = upcoming
+            .Where(u => lastConsents.TryGetValue(u.UserId, out var c) && c.RevokedAt is not null)
+            .Select(u => new RevokedPatient(u.Id, u.FullName, u.Count, lastConsents[u.UserId].RevokedAt!.Value))
+            .OrderBy(r => r.FullName)
+            .ToList();
+
+        return new AgendaSummary(awaiting, missing, revoked);
+    }
+
     // ----- Paciente -----
 
     public async Task<IReadOnlyList<DoctorOption>> ListBookableDoctorsAsync(CancellationToken ct = default) =>
