@@ -3,6 +3,7 @@ using telemed.Application.Abstractions;
 using telemed.Application.Agenda;
 using telemed.Application.Auditing;
 using telemed.Application.Consents;
+using telemed.Application.Payments;
 using telemed.Domain.Entities;
 using telemed.Infrastructure.Persistence;
 
@@ -12,6 +13,7 @@ public sealed class AppointmentService(
     AppDbContext db,
     IScheduleService schedule,
     IConsentService consents,
+    IPaymentService payments,
     IAuditLog audit,
     ICurrentUser currentUser,
     TimeProvider clock) : IAppointmentService
@@ -113,7 +115,8 @@ public sealed class AppointmentService(
             .Where(d => db.Users.Any(u => u.Id == d.UserId && u.IsActive)
                         && db.DoctorScheduleRules.Any(r => r.DoctorId == d.Id))
             .OrderBy(d => d.FullName)
-            .Select(d => new DoctorOption(d.Id, d.FullName, d.Specialty, d.OffersTelehealth, d.OffersInPerson, d.SlotMinutes))
+            .Select(d => new DoctorOption(d.Id, d.FullName, d.Specialty, d.OffersTelehealth, d.OffersInPerson, d.SlotMinutes,
+                d.TelehealthPriceCents, d.InPersonPriceCents))
             .ToListAsync(ct);
 
     public async Task<IReadOnlyList<AppointmentInfo>?> ListMineAsync(CancellationToken ct = default)
@@ -197,6 +200,7 @@ public sealed class AppointmentService(
             UpdatedAt = Now
         };
         db.Appointments.Add(appt);
+        payments.AddForNewAppointment(appt, doctor);
         audit.Record(AuditActions.AppointmentCreated, nameof(Appointment), appt.Id, window == SlotWindow.Patient ? "paciente" : "equipe");
         return await SaveAsync(appt, ct);
     }
@@ -227,7 +231,12 @@ public sealed class AppointmentService(
         appt.CancelledAt = Now;
         appt.UpdatedAt = Now;
         audit.Record(AuditActions.AppointmentCancelled, nameof(Appointment), appt.Id, by);
-        return await SaveAsync(appt, ct);
+        var outcome = await SaveAsync(appt, ct);
+        if (outcome.Error != AppointmentError.None) return outcome;
+
+        // Cobrança: a pagar vira cancelada; paga online é estornada (spec pagamentos, decisão 6).
+        await payments.OnAppointmentCancelledAsync(appt.Id, ct);
+        return new(AppointmentError.None, (await ProjectAsync(db.Appointments.AsNoTracking().Where(a => a.Id == appt.Id), ct)).Single());
     }
 
     /// <summary>O horário precisa estar entre os livres do médico (grade, bloqueios, janela) e o paciente, livre.</summary>
@@ -301,7 +310,9 @@ public sealed class AppointmentService(
         (await (from a in query
                join p in db.Patients on a.PatientId equals p.Id
                join d in db.Doctors on a.DoctorId equals d.Id
+               from pay in db.Payments.Where(x => x.AppointmentId == a.Id).DefaultIfEmpty()
                select new AppointmentInfo(a.Id, p.Id, p.UserId, p.FullName, d.Id, d.UserId, d.FullName, d.Specialty,
-                   a.StartsAt, a.EndsAt, a.Type, a.Reason, a.Status, a.CancelReason, a.CreatedAt))
+                   a.StartsAt, a.EndsAt, a.Type, a.Reason, a.Status, a.CancelReason, a.CreatedAt,
+                   pay != null ? pay.Status : null, pay != null ? (int?)pay.AmountCents : null))
             .ToListAsync(ct)).OrderBy(a => a.StartsAt).ToList();
 }

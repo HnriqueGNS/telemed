@@ -73,7 +73,11 @@ public sealed record PersonalDataExport(
     IReadOnlyList<ExportRegistro> RegistrosDeAcesso,
     ExportProntuario? Prontuario,
     IReadOnlyList<ExportDocumento> Documentos,
+    IReadOnlyList<ExportPagamento> Pagamentos,
     string Observacao);
+
+/// <summary>Cobrança de uma consulta (spec pagamentos). Valor em reais.</summary>
+public sealed record ExportPagamento(DateTime Consulta, decimal Valor, string Situacao, string? Forma, DateTime? PagoEm, DateTime? DevolvidoEm);
 
 public sealed record ExportConta(string Nome, string? Email, bool EmailConfirmado, string? Telefone, bool VerificacaoEmDuasEtapas);
 

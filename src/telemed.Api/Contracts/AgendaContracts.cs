@@ -48,10 +48,18 @@ public record AppointmentResponse(
     string Reason,
     string Status,
     string? CancelReason,
-    Guid DoctorUserId)
+    Guid DoctorUserId,
+    PaymentSummary? Payment)
 {
     public static AppointmentResponse From(AppointmentInfo a) => new(a.Id, a.PatientId, a.PatientName, a.DoctorId, a.DoctorName,
-        AgendaJson.Utc(a.StartsAt), AgendaJson.Utc(a.EndsAt), a.Type, a.Reason, a.Status, a.CancelReason, a.DoctorUserId);
+        AgendaJson.Utc(a.StartsAt), AgendaJson.Utc(a.EndsAt), a.Type, a.Reason, a.Status, a.CancelReason, a.DoctorUserId, PaymentSummary.Of(a));
+}
+
+/// <summary>Resumo da cobrança da consulta (spec pagamentos); nulo quando a consulta não é cobrada.</summary>
+public record PaymentSummary(string Status, int AmountCents)
+{
+    public static PaymentSummary? Of(AppointmentInfo a) =>
+        a.PaymentStatus is { } s && a.PaymentAmountCents is { } v ? new(s, v) : null;
 }
 
 /// <summary>Consulta para o próprio paciente: sem dados de outros pacientes.</summary>
@@ -65,10 +73,11 @@ public record MyAppointmentResponse(
     string Type,
     string Reason,
     string Status,
-    string? CancelReason)
+    string? CancelReason,
+    PaymentSummary? Payment)
 {
     public static MyAppointmentResponse From(AppointmentInfo a) => new(a.Id, a.DoctorId, a.DoctorName, a.DoctorSpecialty,
-        AgendaJson.Utc(a.StartsAt), AgendaJson.Utc(a.EndsAt), a.Type, a.Reason, a.Status, a.CancelReason);
+        AgendaJson.Utc(a.StartsAt), AgendaJson.Utc(a.EndsAt), a.Type, a.Reason, a.Status, a.CancelReason, PaymentSummary.Of(a));
 }
 
 public static class AgendaJson

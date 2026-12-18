@@ -59,6 +59,7 @@ services:
       Signature__Psc__ClientId: ${PSC_CLIENT_ID:-}
       Signature__Psc__ClientSecret: ${PSC_CLIENT_SECRET:-}
       Signature__Psc__RedirectUri: https://${DOMAIN}/api/documents/signature/callback
+      Payments__Provider: ${PAYMENTS_PROVIDER:-}
     security_opt: ["no-new-privileges:true"]
     logging: *logs
     networks: [interna]

@@ -67,7 +67,9 @@ public sealed record AppointmentInfo(
     string Reason,
     string Status,
     string? CancelReason,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    string? PaymentStatus = null,
+    int? PaymentAmountCents = null);
 
 /// <param name="AwaitingTomorrow">Consultas de amanhã (Brasília) aguardando a confirmação do paciente.</param>
 /// <param name="MissingOutcome">Consultas que já começaram e seguem sem realizada ou faltou.</param>
@@ -76,7 +78,9 @@ public sealed record AgendaSummary(int AwaitingTomorrow, int MissingOutcome, IRe
 
 public sealed record RevokedPatient(Guid PatientId, string FullName, int Upcoming, DateTime RevokedAt);
 
-public sealed record DoctorOption(Guid Id, string FullName, string Specialty, bool OffersTelehealth, bool OffersInPerson, int SlotMinutes);
+/// <param name="TelehealthPriceCents">Valor da teleconsulta (spec pagamentos); sem valor, não é cobrada.</param>
+public sealed record DoctorOption(Guid Id, string FullName, string Specialty, bool OffersTelehealth, bool OffersInPerson, int SlotMinutes,
+    int? TelehealthPriceCents = null, int? InPersonPriceCents = null);
 
 public enum AppointmentError
 {

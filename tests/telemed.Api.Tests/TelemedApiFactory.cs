@@ -48,6 +48,9 @@ public sealed class TelemedApiFactory : WebApplicationFactory<Program>
     /// <summary>Servidor de vídeo falso, no lugar do LiveKit.</summary>
     public SalasDeVideoFalsas Rooms { get; } = new();
 
+    /// <summary>Troca de serviços própria de um teste (por exemplo, um gateway de pagamento falso).</summary>
+    public Action<IServiceCollection>? ExtraServices { get; init; }
+
     public TelemedApiFactory(Dictionary<string, string?>? settings = null, SqliteConnection? sharedConnection = null)
     {
         _settings = new Dictionary<string, string?>
@@ -114,6 +117,8 @@ public sealed class TelemedApiFactory : WebApplicationFactory<Program>
             {
                 services.AddSingleton<IStartupFilter>(new RemoteIpStartupFilter(RemoteIp));
             }
+
+            ExtraServices?.Invoke(services);
         });
     }
 
