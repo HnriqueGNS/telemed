@@ -1,6 +1,6 @@
 namespace telemed.Application.Documents;
 
-/// <summary>Receitas, atestados e pedidos de exames com assinatura ICP-Brasil em nuvem (spec documentos).</summary>
+/// <summary>Receitas, atestados e pedidos de exames com assinatura ICP-Brasil em nuvem.</summary>
 public interface IMedicalDocumentService
 {
     /// <summary>Documentos da consulta para o médico dela, inclusive os que aguardam assinatura.</summary>

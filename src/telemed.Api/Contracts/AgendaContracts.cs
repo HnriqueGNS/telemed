@@ -35,7 +35,6 @@ public record CancelRequest([Required, StringLength(30)] string Reason);
 
 public record OutcomeRequest([Required, StringLength(30)] string Status);
 
-/// <summary>Consulta para a equipe.</summary>
 public record AppointmentResponse(
     Guid Id,
     Guid PatientId,
@@ -55,7 +54,7 @@ public record AppointmentResponse(
         AgendaJson.Utc(a.StartsAt), AgendaJson.Utc(a.EndsAt), a.Type, a.Reason, a.Status, a.CancelReason, a.DoctorUserId, PaymentSummary.Of(a));
 }
 
-/// <summary>Resumo da cobrança da consulta (spec pagamentos); nulo quando a consulta não é cobrada.</summary>
+/// <summary>Nulo quando a consulta não é cobrada.</summary>
 public record PaymentSummary(string Status, int AmountCents)
 {
     public static PaymentSummary? Of(AppointmentInfo a) =>

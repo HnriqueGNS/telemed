@@ -2,7 +2,6 @@ using telemed.Domain.Entities;
 
 namespace telemed.Application.Payments;
 
-/// <summary>Cobranças das consultas da clínica do contexto atual (spec pagamentos).</summary>
 public interface IPaymentService
 {
     /// <summary>No agendamento: cria a cobrança no contexto, sem gravar, se o médico tem valor para o tipo.</summary>
@@ -14,8 +13,6 @@ public interface IPaymentService
     /// <summary>Se a sala da teleconsulta deve ficar fechada por falta de pagamento.</summary>
     Task<bool> BlocksTeleconsultAsync(Guid appointmentId, CancellationToken ct = default);
 
-    // ----- Equipe -----
-
     /// <param name="onlyDoctorUserId">Médico: só as consultas dele, e sem o motivo dos ajustes.</param>
     Task<PaymentInfo?> GetForAppointmentAsync(Guid appointmentId, Guid? onlyDoctorUserId, CancellationToken ct = default);
 
@@ -26,14 +23,10 @@ public interface IPaymentService
     /// <summary>A devolver: registra a devolução no balcão ou tenta o estorno online de novo.</summary>
     Task<PaymentResult> RefundAsync(Guid paymentId, CancellationToken ct = default);
 
-    // ----- Paciente -----
-
     /// <summary>Cobrança da própria consulta; se estiver a pagar, consulta o gateway antes.</summary>
     Task<PaymentInfo?> GetMineAsync(Guid appointmentId, CancellationToken ct = default);
 
     Task<CheckoutResult> CheckoutAsync(Guid appointmentId, CancellationToken ct = default);
-
-    // ----- Gateway -----
 
     /// <summary>Aviso do gateway para a clínica. Falso só quando a assinatura não confere.</summary>
     Task<bool> HandleNotificationAsync(Guid clinicId, GatewayNotification notification, CancellationToken ct = default);

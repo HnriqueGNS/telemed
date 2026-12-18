@@ -14,7 +14,6 @@ using telemed.Infrastructure.Video;
 
 namespace telemed.Api.Tests;
 
-/// <summary>Sala da teleconsulta (Etapa 5, spec teleconsulta). Dados fictícios; o LiveKit é falso.</summary>
 public sealed class TeleconsultTests : IDisposable
 {
     private readonly TelemedApiFactory _factory = new();
@@ -98,7 +97,6 @@ public sealed class TeleconsultTests : IDisposable
         Assert.True(fora.TryGetProperty("opensAt", out _));
         Assert.Equal(HttpStatusCode.Conflict, (await medicoCli.PostAsync($"/api/appointments/{cedo}/room/start", null)).StatusCode);
 
-        // Presencial não tem sala.
         var presencial = await ConsultaAsync(clinica, medico, paciente, TimeSpan.FromHours(5), AppointmentTypes.InPerson);
         Assert.Equal(HttpStatusCode.Conflict, (await pacienteCli.PostAsync($"/api/my/appointments/{presencial}/room", null)).StatusCode);
 
@@ -126,13 +124,11 @@ public sealed class TeleconsultTests : IDisposable
         Assert.Equal(HttpStatusCode.ServiceUnavailable, (await medicoCli.PostAsync($"/api/appointments/{id}/room/start", null)).StatusCode);
         _factory.Rooms.Configured = true;
 
-        // O médico inicia: a sala é criada e ele recebe o token.
         var inicio = await OkJsonAsync(await medicoCli.PostAsync($"/api/appointments/{id}/room/start", null));
         Assert.Equal("in_call", inicio.GetProperty("state").GetString());
         Assert.Equal($"token:{id}:{medicoUser}", inicio.GetProperty("token").GetString());
         Assert.Contains(id.ToString(), _factory.Rooms.Criadas);
 
-        // Agora o paciente recebe o token dele.
         var entrada = await OkJsonAsync(await pacienteCli.PostAsync($"/api/my/appointments/{id}/room", null));
         Assert.Equal($"token:{id}:{pacienteUser}", entrada.GetProperty("token").GetString());
 
@@ -141,7 +137,6 @@ public sealed class TeleconsultTests : IDisposable
         var semTermo = await OkJsonAsync(await pacienteCli.PostAsync($"/api/my/appointments/{id}/room", null), HttpStatusCode.Forbidden);
         Assert.True(semTermo.GetProperty("consentRequired").GetBoolean());
 
-        // Encerrar grava o desfecho e apaga a sala.
         var fim = await OkJsonAsync(await medicoCli.PostAsJsonAsync($"/api/appointments/{id}/room/end", new { status = "completed" }));
         Assert.Equal("ended", fim.GetProperty("state").GetString());
         Assert.Equal("completed", fim.GetProperty("status").GetString());

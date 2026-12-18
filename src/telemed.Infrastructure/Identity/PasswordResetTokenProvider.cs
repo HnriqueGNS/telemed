@@ -6,8 +6,8 @@ using Microsoft.Extensions.Options;
 namespace telemed.Infrastructure.Identity;
 
 /// <summary>
-/// Token do link de "Esqueci minha senha": vale 30 min (decisão 6 da spec). É de uso único porque
-/// a troca de senha renova o security stamp, que faz parte do token.
+/// Token do link de "Esqueci minha senha": vale 30 min. É de uso único porque a troca de senha renova o
+/// security stamp, que faz parte do token.
 /// </summary>
 public sealed class PasswordResetTokenProvider(
     IDataProtectionProvider dataProtectionProvider,

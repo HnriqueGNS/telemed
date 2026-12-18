@@ -16,7 +16,6 @@ using telemed.Infrastructure.Persistence;
 
 namespace telemed.Api.Tests;
 
-/// <summary>Receitas, atestados e pedidos de exames (Etapa 7, spec documentos). Dados fictícios; assinatura de desenvolvimento.</summary>
 public sealed partial class MedicalDocumentTests : IDisposable
 {
     private readonly TelemedApiFactory _factory = new();
@@ -279,7 +278,6 @@ public sealed partial class MedicalDocumentTests : IDisposable
         Assert.Equal("pending", doc.GetProperty("status").GetString());
         Assert.Equal("J06.9", doc.GetProperty("content").GetProperty("certificate").GetProperty("cid10").GetString());
 
-        // Nova tentativa: assina.
         var nova = await OkJsonAsync(await cliMedico.PostAsync($"/api/documents/{docId}/sign", null));
         Assert.EndsWith("assinatura=ok", await AssinarAsync(cliMedico, nova.GetProperty("authorizeUrl").GetString()!));
         ConferirAssinatura(await (await cliMedico.GetAsync($"/api/documents/{docId}/pdf")).Content.ReadAsByteArrayAsync());
@@ -297,7 +295,6 @@ public sealed partial class MedicalDocumentTests : IDisposable
         // A volta de uma ida antiga, depois do descarte, só falha.
         Assert.EndsWith("assinatura=falhou", await AssinarAsync(cliMedico, pedido.GetProperty("authorizeUrl").GetString()!));
 
-        // Receita longa (várias páginas) assinada.
         var longa = new
         {
             type = "prescription",

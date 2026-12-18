@@ -2,7 +2,7 @@ using telemed.Domain.Common;
 
 namespace telemed.Domain.Entities;
 
-/// <summary>Intervalo da grade semanal de um médico, no fuso de Brasília (ex.: segunda, 08:00–12:00).</summary>
+/// <summary>Intervalo da grade semanal de um médico, no fuso de Brasília (ex.: segunda, 08:00 às 12:00).</summary>
 public class DoctorScheduleRule : ITenantEntity
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -24,7 +24,6 @@ public class DoctorBlock : ITenantEntity
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
-/// <summary>Fuso dos horários da grade (spec agenda, decisão 5).</summary>
 public static class ClinicTime
 {
     public static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");

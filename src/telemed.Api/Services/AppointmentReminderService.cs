@@ -6,7 +6,7 @@ using telemed.Infrastructure.Persistence;
 namespace telemed.Api.Services;
 
 /// <summary>
-/// Lembrete por e-mail 24 h antes da consulta (spec agenda). Roda sem usuário logado: lê entre clínicas com
+/// Lembrete por e-mail 24 h antes da consulta. Roda sem usuário logado: lê entre clínicas com
 /// IgnoreQueryFilters e abre o escopo da clínica de cada consulta para auditar. Cada lembrete é reservado com um
 /// UPDATE condicional, então sai uma vez só, mesmo com mais de uma instância da API.
 /// </summary>

@@ -13,8 +13,7 @@ using telemed.Infrastructure.Persistence;
 namespace telemed.Api.Controllers;
 
 /// <summary>
-/// Cadastro de pacientes da clínica (Etapa 3). A equipe consulta; recepção e admin cadastram e corrigem.
-/// Médico e admin precisam do 2FA ativo (ClinicalAccess).
+/// A equipe consulta; recepção e admin cadastram e corrigem. Médico e admin precisam do 2FA ativo (ClinicalAccess).
 /// </summary>
 [ApiController]
 [Route("api/patients")]
@@ -150,7 +149,6 @@ public class PatientsController(
     };
 }
 
-/// <summary>A ficha do próprio paciente (Etapa 3: "o paciente vê só os próprios dados").</summary>
 [ApiController]
 [Route("api/patients/me")]
 [Authorize(Roles = Roles.Patient)]

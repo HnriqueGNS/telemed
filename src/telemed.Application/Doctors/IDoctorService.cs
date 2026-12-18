@@ -1,8 +1,8 @@
 namespace telemed.Application.Doctors;
 
 /// <summary>
-/// Médicos da clínica do contexto atual (Etapa 3, spec medicos-e-clinica). O médico entra por convite pessoal
-/// e configura o 2FA no primeiro acesso; o admin pode desativar e reativar o acesso.
+/// O médico entra por convite pessoal e configura o 2FA no primeiro acesso; o admin pode desativar e
+/// reativar o acesso.
 /// </summary>
 public interface IDoctorService
 {
@@ -26,7 +26,7 @@ public interface IDoctorService
     /// </summary>
     Task<SetActiveResult> SetActiveAsync(Guid doctorId, bool active, CancellationToken ct = default);
 
-    /// <summary>Só o admin (spec pagamentos). Sem valor, o tipo não é cobrado; não muda cobranças existentes.</summary>
+    /// <summary>Só o admin. Sem valor, o tipo não é cobrado; não muda cobranças existentes.</summary>
     Task<SetPricesResult> SetPricesAsync(Guid doctorId, int? telehealthCents, int? inPersonCents, CancellationToken ct = default);
 }
 
@@ -50,7 +50,6 @@ public sealed record DoctorInviteCheck(DoctorInviteState State, Guid? UserId = n
 
 public enum SetActiveResult { Done, NotFound, OwnAccount, AdminAccount }
 
-/// <summary>Situação do acesso do médico.</summary>
 public static class DoctorAccess
 {
     /// <summary>Convite enviado, senha ainda não criada.</summary>
@@ -58,7 +57,6 @@ public static class DoctorAccess
     /// <summary>Senha criada, 2FA ainda não configurado: sem acesso a dados clínicos.</summary>
     public const string TwoFactorPending = "twofa_pending";
     public const string Active = "active";
-    /// <summary>Acesso desativado pelo admin.</summary>
     public const string Deactivated = "deactivated";
 }
 

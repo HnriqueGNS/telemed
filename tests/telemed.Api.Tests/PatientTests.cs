@@ -239,7 +239,7 @@ public sealed partial class PatientTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await recepcaoB.PostAsync($"/api/patients/{id}/invite", null)).StatusCode);
         Assert.Equal(0, (await TestData.JsonAsync(await recepcaoB.PostAsJsonAsync("/api/patients/search", new { query = cpf }))).GetProperty("total").GetInt32());
 
-        // O mesmo CPF em outra clínica é outro cadastro (decisão 8).
+        // O mesmo CPF em outra clínica é outro cadastro.
         await CadastrarAsync(recepcaoB, cpf, NovoEmail(), convite: false);
         Assert.Equal(1, (await TestData.JsonAsync(await recepcaoA.GetAsync("/api/patients"))).GetProperty("total").GetInt32());
     }

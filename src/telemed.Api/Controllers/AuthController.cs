@@ -45,7 +45,7 @@ public class AuthController(
         if (!await db.Clinics.AnyAsync(c => c.Id == req.ClinicId))
             return BadRequest(new { error = "Clínica inválida." });
 
-        // O cadastro só existe com o aceite da versão vigente dos termos da clínica (spec telas-do-paciente).
+        // Sem aceite da versão vigente dos termos não tem cadastro.
         var terms = await consents.GetCurrentTermsAsync(req.ClinicId);
         if (terms is null)
             return BadRequest(new { error = "A clínica ainda não publicou os termos de uso. Procure a clínica." });
@@ -368,7 +368,7 @@ public class AuthController(
 
     /// <summary>
     /// Troca a senha pelo link. Renova o security stamp (as outras sessões caem em até 1 minuto e o link
-    /// não vale de novo) e não mexe no 2FA (decisão 6 da spec).
+    /// não vale de novo). O 2FA continua como estava.
     /// </summary>
     [EnableRateLimiting(RateLimitPolicies.Auth)]
     [HttpPost("password/reset")]

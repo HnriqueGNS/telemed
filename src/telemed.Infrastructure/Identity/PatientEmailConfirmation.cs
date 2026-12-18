@@ -4,7 +4,7 @@ namespace telemed.Infrastructure.Identity;
 
 /// <summary>
 /// O paciente só entra depois de confirmar o e-mail. Contas da equipe são criadas pela clínica e não passam
-/// por esta regra (spec telas-do-paciente, Etapa 2).
+/// por esta regra.
 /// </summary>
 public sealed class PatientEmailConfirmation : IUserConfirmation<ApplicationUser>
 {

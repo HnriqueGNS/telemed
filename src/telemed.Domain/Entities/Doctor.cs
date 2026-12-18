@@ -18,7 +18,7 @@ public class Doctor : ITenantEntity
     public bool OffersTelehealth { get; set; } = true;
     public bool OffersInPerson { get; set; } = true;
 
-    /// <summary>Valor da teleconsulta, em centavos. Sem valor, a teleconsulta não é cobrada (spec pagamentos).</summary>
+    /// <summary>Valor da teleconsulta, em centavos. Sem valor, a teleconsulta não é cobrada.</summary>
     public int? TelehealthPriceCents { get; set; }
 
     /// <summary>Valor da consulta presencial, em centavos.</summary>

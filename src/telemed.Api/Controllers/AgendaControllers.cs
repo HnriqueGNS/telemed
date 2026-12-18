@@ -11,9 +11,7 @@ using telemed.Infrastructure.Identity;
 
 namespace telemed.Api.Controllers;
 
-/// <summary>
-/// Grade, bloqueios e horários livres de um médico (spec agenda). A equipe consulta; recepção e admin editam.
-/// </summary>
+/// <summary>Grade, bloqueios e horários livres de um médico. A equipe consulta; recepção e admin editam.</summary>
 [ApiController]
 [Route("api/doctors/{doctorId:guid}")]
 [Authorize(Roles = AgendaRoles.Staff, Policy = SecurityPolicies.ClinicalAccess)]
@@ -137,7 +135,6 @@ public class AppointmentsController(IAppointmentService appointments, ICurrentUs
     /// <summary>Só para contas em uso (e-mail confirmado e senha criada); quem ainda tem convite pendente vê ao entrar.</summary>
     private async Task NotifyAsync(AppointmentInfo a, bool cancelled = false, CancellationToken ct = default)
     {
-        // Consulta que já passou não gera aviso.
         if (a.StartsAt <= DateTime.UtcNow) return;
         var user = await users.FindByIdAsync(a.PatientUserId.ToString());
         if (user is not { IsActive: true, EmailConfirmed: true, PasswordHash: not null }) return;
@@ -146,7 +143,7 @@ public class AppointmentsController(IAppointmentService appointments, ICurrentUs
     }
 }
 
-/// <summary>Consultas do próprio paciente (spec telas-do-paciente, decisões 1, 2 e 4).</summary>
+/// <summary>Consultas do próprio paciente.</summary>
 [ApiController]
 [Route("api/my")]
 [Authorize(Roles = Roles.Patient)]

@@ -1,8 +1,8 @@
 namespace telemed.Application.ClinicalRecords;
 
 /// <summary>
-/// Prontuário (spec prontuario). Só o médico com vínculo com o paciente (consulta realizada ou ativa) lê e escreve;
-/// sem vínculo, o resultado é NotFound. Rascunhos só o autor vê.
+/// Só o médico com vínculo com o paciente (consulta realizada ou ativa) lê e escreve; sem vínculo, o
+/// resultado é NotFound. Rascunhos só o autor vê.
 /// </summary>
 public interface IClinicalRecordService
 {
@@ -23,7 +23,6 @@ public enum RecordError
 {
     None,
     NotFound,
-    /// <summary>Evolução finalizada: não muda mais.</summary>
     Finalized,
     /// <summary>Consulta cancelada, com falta ou que ainda não começou (antes de 15 min do início).</summary>
     NotWritable,

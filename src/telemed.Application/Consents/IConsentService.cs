@@ -1,7 +1,7 @@
 namespace telemed.Application.Consents;
 
 /// <summary>
-/// Termos da clínica e consentimento do paciente (spec docs/specs/telas-do-paciente.md, decisões 3 e 4).
+/// Termos da clínica e consentimento do paciente.
 /// Tudo, exceto GetCurrentTermsAsync, opera na clínica do contexto atual.
 /// </summary>
 public interface IConsentService
@@ -11,13 +11,13 @@ public interface IConsentService
 
     Task<ConsentStatusInfo> GetStatusAsync(Guid userId, CancellationToken ct = default);
 
-    /// <summary>Usar antes de agendar, remarcar ou entrar em teleconsulta (decisão 4).</summary>
+    /// <summary>Usar antes de agendar, remarcar ou entrar em teleconsulta.</summary>
     Task<bool> HasActiveConsentAsync(Guid userId, CancellationToken ct = default);
 
     /// <summary>Aceita a versão vigente. version precisa ser a que a pessoa leu: se mudou, nada é gravado.</summary>
     Task<AcceptResult> AcceptAsync(Guid userId, string version, CancellationToken ct = default);
 
-    /// <summary>Revoga o consentimento mais recente. As consultas marcadas não são canceladas (decisão 3).</summary>
+    /// <summary>Revoga o consentimento mais recente. As consultas marcadas não são canceladas.</summary>
     Task<RevokeResult> RevokeAsync(Guid userId, CancellationToken ct = default);
 
     Task<IReadOnlyList<TermsInfo>> ListTermsAsync(CancellationToken ct = default);
@@ -27,13 +27,10 @@ public interface IConsentService
 
 public enum ConsentStatus
 {
-    /// <summary>Nunca aceitou.</summary>
     Pending,
-    /// <summary>Aceitou a versão vigente.</summary>
     Active,
     /// <summary>Aceitou uma versão anterior à vigente.</summary>
     Outdated,
-    /// <summary>Revogou o último aceite.</summary>
     Revoked
 }
 

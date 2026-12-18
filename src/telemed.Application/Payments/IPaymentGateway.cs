@@ -1,8 +1,8 @@
 namespace telemed.Application.Payments;
 
 /// <summary>
-/// Gateway de pagamento online (spec pagamentos). O checkout acontece na página do gateway: o Telemed nunca recebe
-/// dado de cartão. A situação de um pagamento é sempre lida na API do gateway, nunca no aviso nem no navegador.
+/// O checkout acontece na página do gateway: o Telemed nunca recebe dado de cartão. A situação de um
+/// pagamento é sempre lida na API do gateway, nunca no aviso nem no navegador.
 /// </summary>
 public interface IPaymentGateway
 {
@@ -52,7 +52,7 @@ public sealed record CheckoutRequest(
     string FailureUrl,
     string NotificationUrl);
 
-/// <param name="Status">Situação no gateway: approved, pending, in_process, rejected, cancelled, refunded, charged_back…</param>
+/// <param name="Status">Situação no gateway: approved, pending, in_process, rejected, cancelled, refunded, charged_back etc.</param>
 public sealed record GatewayPayment(string Id, string Status, string? ExternalReference, int AmountCents, string Currency);
 
 /// <summary>Aviso recebido: o id e o tipo vêm da URL; a assinatura e o id da requisição, dos cabeçalhos.</summary>

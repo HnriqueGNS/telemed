@@ -12,7 +12,7 @@ using telemed.Domain.Entities;
 
 namespace telemed.Infrastructure.Documents;
 
-/// <summary>Dados que entram no PDF. O paciente vai só pelo nome (spec documentos, "PDF").</summary>
+/// <summary>Dados que entram no PDF. O paciente vai só pelo nome.</summary>
 public sealed record DocumentPdfModel(
     string Type,
     DocumentData Content,

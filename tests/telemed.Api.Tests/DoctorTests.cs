@@ -13,7 +13,6 @@ using telemed.Infrastructure.Persistence;
 
 namespace telemed.Api.Tests;
 
-/// <summary>Médicos e dados da clínica (Etapa 3, spec medicos-e-clinica). Dados fictícios.</summary>
 public sealed partial class DoctorTests : IDisposable
 {
     private readonly TelemedApiFactory _factory = new();
@@ -184,7 +183,6 @@ public sealed partial class DoctorTests : IDisposable
         Assert.Equal(novoEmail, Texto(json, "email"));
         Assert.Equal(HttpStatusCode.BadRequest, (await _factory.CreateApiClient().PostAsJsonAsync("/api/auth/invite/check", new { userId, token = tokenAntigo })).StatusCode);
 
-        // CRM repetido na correção.
         var repetido = await admin.PutAsJsonAsync($"/api/doctors/{id}", Medico(novoEmail, crm: "54321", uf: "SP"));
         Assert.Equal(HttpStatusCode.Conflict, repetido.StatusCode);
 

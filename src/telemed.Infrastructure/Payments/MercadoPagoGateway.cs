@@ -12,9 +12,9 @@ using telemed.Application.Payments;
 namespace telemed.Infrastructure.Payments;
 
 /// <summary>
-/// Mercado Pago Checkout Pro, com a conta de cada clínica (spec pagamentos, decisões 4 e 7). Erros viram
-/// PaymentGatewayException sem o corpo da resposta, que pode trazer dados do pagador.
-/// Precisa ser homologado com uma conta real (spec pagamentos, pendências).
+/// Mercado Pago Checkout Pro, com a conta de cada clínica. Erros viram PaymentGatewayException sem o corpo da
+/// resposta, que pode trazer dados do pagador.
+/// TODO: homologar com uma conta real.
 /// </summary>
 public sealed partial class MercadoPagoGateway(HttpClient http, IOptions<PaymentOptions> options) : IPaymentGateway
 {
@@ -78,7 +78,7 @@ public sealed partial class MercadoPagoGateway(HttpClient http, IOptions<Payment
     }
 
     /// <summary>
-    /// x-signature "ts=…,v1=…": HMAC-SHA256 (chave secreta da clínica) de "id:{data.id};request-id:{x-request-id};ts:{ts};",
+    /// x-signature "ts=...,v1=...": HMAC-SHA256 (chave secreta da clínica) de "id:{data.id};request-id:{x-request-id};ts:{ts};",
     /// sem as partes que não vieram. O id alfanumérico vai em minúsculas.
     /// </summary>
     public bool VerifyNotification(GatewayAccount account, GatewayNotification notification)

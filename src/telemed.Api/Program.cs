@@ -225,5 +225,5 @@ app.MapHealthChecks("/health", new HealthCheckOptions
 
 app.Run();
 
-/// <summary>Exposto para os testes de integração (WebApplicationFactory).</summary>
+// Para o WebApplicationFactory dos testes de integração.
 public partial class Program;

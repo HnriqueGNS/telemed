@@ -11,7 +11,6 @@ using telemed.Infrastructure.Persistence;
 
 namespace telemed.Api.Tests;
 
-/// <summary>Agenda e agendamento (Etapa 4, spec agenda). Dados fictícios.</summary>
 public sealed class AgendaTests : IDisposable
 {
     private readonly TelemedApiFactory _factory = new();
@@ -199,7 +198,6 @@ public sealed class AgendaTests : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await paciente.PostAsJsonAsync($"/api/my/appointments/{remarcada.GetProperty("id").GetGuid()}/reschedule", new { startsAt = livres[6] })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await paciente.PostAsJsonAsync($"/api/my/appointments/{remarcada.GetProperty("id").GetGuid()}/cancel", new { reason = "other" })).StatusCode);
 
-        // Paciente não entra nas rotas da equipe.
         Assert.Equal(HttpStatusCode.Forbidden, (await paciente.GetAsync($"/api/appointments?from={Hoje()}&to={Hoje(5)}")).StatusCode);
     }
 

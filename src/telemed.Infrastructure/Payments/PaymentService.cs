@@ -23,8 +23,6 @@ public sealed class PaymentService(
 
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
-    // ----- Agenda -----
-
     public Payment? AddForNewAppointment(Appointment appointment, Doctor doctor)
     {
         if (doctor.PriceFor(appointment.Type) is not { } price) return null;
@@ -65,8 +63,6 @@ public sealed class PaymentService(
                join c in db.Clinics on p.ClinicId equals c.Id
                where p.AppointmentId == appointmentId && p.Status == PaymentStatuses.Pending && c.RequireTelehealthPrepayment
                select p.Id).AnyAsync(ct);
-
-    // ----- Equipe -----
 
     public async Task<PaymentInfo?> GetForAppointmentAsync(Guid appointmentId, Guid? onlyDoctorUserId, CancellationToken ct = default)
     {
@@ -145,8 +141,6 @@ public sealed class PaymentService(
         return await ResultAsync(payment, ct);
     }
 
-    // ----- Paciente -----
-
     public async Task<PaymentInfo?> GetMineAsync(Guid appointmentId, CancellationToken ct = default)
     {
         var payment = await MineAsync(appointmentId, ct);
@@ -200,8 +194,6 @@ public sealed class PaymentService(
             return new(PaymentError.GatewayFailed);
         }
     }
-
-    // ----- Gateway -----
 
     public async Task<bool> HandleNotificationAsync(Guid clinicId, GatewayNotification notification, CancellationToken ct = default)
     {
@@ -340,8 +332,6 @@ public sealed class PaymentService(
         await SaveAsync(ct);
         return payment.Status == PaymentStatuses.Refunded;
     }
-
-    // ----- Apoio -----
 
     private async Task<Payment?> MineAsync(Guid appointmentId, CancellationToken ct)
     {

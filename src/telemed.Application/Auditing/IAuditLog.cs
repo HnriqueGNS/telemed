@@ -10,7 +10,6 @@ public interface IAuditLog
     /// <param name="actorUserId">Quem fez a ação; sem valor, usa o usuário logado.</param>
     void Record(string action, string? targetType = null, Guid? targetId = null, string? data = null, Guid? actorUserId = null);
 
-    /// <summary>Registros mais recentes da clínica atual.</summary>
     Task<IReadOnlyList<AuditEntryInfo>> ListAsync(int limit, CancellationToken ct = default);
 }
 
@@ -51,9 +50,9 @@ public static class AuditActions
     public const string DoctorUpdated = "doctor.updated";
     public const string DoctorDeactivated = "doctor.deactivated";
     public const string DoctorReactivated = "doctor.reactivated";
-    /// <summary>Data: os campos alterados ("nome", "cnpj", "endereco"), nunca os valores.</summary>
     /// <summary>Clínica criada pelo comando do operador (sem usuário logado).</summary>
     public const string ClinicCreated = "clinic.created";
+    /// <summary>Data: os campos alterados ("nome", "cnpj", "endereco"), nunca os valores.</summary>
     public const string ClinicUpdated = "clinic.updated";
     public const string ScheduleUpdated = "schedule.updated";
     public const string ScheduleBlockAdded = "schedule.block_added";
@@ -68,7 +67,7 @@ public static class AuditActions
     public const string TeleconsultStarted = "teleconsult.started";
     public const string TeleconsultJoined = "teleconsult.joined";
     public const string TeleconsultEnded = "teleconsult.ended";
-    /// <summary>Prontuário (spec prontuario): nunca com conteúdo clínico nos dados.</summary>
+    /// <summary>Nunca com conteúdo clínico nos dados.</summary>
     public const string RecordViewed = "record.viewed";
     public const string RecordSummaryUpdated = "record.summary_updated";
     public const string RecordNoteSaved = "record.note_saved";
@@ -80,7 +79,7 @@ public static class AuditActions
     public const string DocumentDiscarded = "document.discarded";
     public const string DocumentCancelled = "document.cancelled";
     public const string DocumentDownloaded = "document.downloaded";
-    /// <summary>Pagamentos (spec pagamentos). Data: "online" ou a forma do balcão; nunca valores de motivo.</summary>
+    /// <summary>Data: "online" ou a forma de pagamento do balcão; nunca valores ou motivo.</summary>
     public const string PaymentPaid = "payment.paid";
     public const string PaymentDiscounted = "payment.discounted";
     public const string PaymentWaived = "payment.waived";

@@ -10,7 +10,7 @@ public class Clinic
     /// <summary>Endereço de atendimento presencial, em uma linha.</summary>
     public string? Address { get; set; }
 
-    /// <summary>Teleconsulta só abre paga, isenta ou sem cobrança (spec pagamentos, decisão 5).</summary>
+    /// <summary>Teleconsulta só abre paga, isenta ou sem cobrança.</summary>
     public bool RequireTelehealthPrepayment { get; set; }
 
     /// <summary>Access token da conta Mercado Pago da clínica (criptografado; nunca volta na API).</summary>

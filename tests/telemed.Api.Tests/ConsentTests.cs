@@ -165,7 +165,6 @@ public sealed class ConsentTests : IDisposable
         await medico.PostAsJsonAsync("/api/auth/login", new { email = emailMedico, password = TestData.Senha });
         Assert.Equal(HttpStatusCode.Forbidden, (await medico.GetAsync("/api/consent")).StatusCode);
 
-        // Admin sem 2FA não tem acesso clínico.
         var adminSem2fa = _factory.CreateApiClient();
         var emailAdmin = await TestData.CadastrarAsync(_factory, adminSem2fa, perfil: "Admin", clinicId: clinica);
         await adminSem2fa.PostAsJsonAsync("/api/auth/login", new { email = emailAdmin, password = TestData.Senha });

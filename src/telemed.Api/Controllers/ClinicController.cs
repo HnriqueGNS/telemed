@@ -6,7 +6,7 @@ using telemed.Infrastructure.Identity;
 
 namespace telemed.Api.Controllers;
 
-/// <summary>Dados da clínica da sessão (Etapa 3). A equipe consulta; só o admin altera.</summary>
+/// <summary>Dados da clínica da sessão. A equipe consulta; só o admin altera.</summary>
 [ApiController]
 [Route("api/clinic")]
 [Authorize(Roles = Roles.Reception + "," + Roles.Admin + "," + Roles.Doctor, Policy = SecurityPolicies.ClinicalAccess)]
@@ -31,7 +31,7 @@ public class ClinicController(IClinicService clinics) : ControllerBase
             _ => BadRequest(new { error = "Endereço muito curto.", field = "address" })
         };
 
-    /// <summary>Regras de pagamento e credenciais do Mercado Pago (spec pagamentos). As credenciais nunca voltam.</summary>
+    /// <summary>Regras de pagamento e credenciais do Mercado Pago. As credenciais nunca voltam.</summary>
     [Authorize(Roles = Roles.Admin)]
     [HttpGet("payment-settings")]
     public async Task<IActionResult> GetPaymentSettings(CancellationToken ct) =>

@@ -220,7 +220,7 @@ public sealed class PatientService(
             && !string.Equals(users.NormalizeEmail(newEmail), user.NormalizedEmail, StringComparison.Ordinal);
         if (emailChanged && user.PasswordHash is not null)
         {
-            // Com o acesso criado, o e-mail é o login da pessoa: a troca fica para o próprio paciente (spec, pendências).
+            // Com o acesso criado, o e-mail é o login da pessoa e não muda por aqui.
             return UpdatePatientResult.EmailLocked;
         }
 

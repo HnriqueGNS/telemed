@@ -23,8 +23,6 @@ public sealed class AppointmentService(
 
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
-    // ----- Equipe -----
-
     public async Task<IReadOnlyList<AppointmentInfo>> ListAsync(DateOnly from, DateOnly to, Guid? doctorId, Guid? onlyDoctorUserId, CancellationToken ct = default)
     {
         var start = ClinicTime.ToUtc(from, TimeOnly.MinValue);
@@ -108,8 +106,6 @@ public sealed class AppointmentService(
         return new AgendaSummary(awaiting, missing, revoked);
     }
 
-    // ----- Paciente -----
-
     public async Task<IReadOnlyList<DoctorOption>> ListBookableDoctorsAsync(CancellationToken ct = default) =>
         await db.Doctors.AsNoTracking()
             .Where(d => db.Users.Any(u => u.Id == d.UserId && u.IsActive)
@@ -172,8 +168,6 @@ public sealed class AppointmentService(
         return await CancelAsync(appt, reason, "paciente", ct);
     }
 
-    // ----- Regras comuns -----
-
     private async Task<AppointmentOutcome> BookAsync(Patient patient, BookData data, SlotWindow window, string status, CancellationToken ct)
     {
         if (!AppointmentTypes.All.Contains(data.Type)) return new(AppointmentError.InvalidType);
@@ -234,7 +228,7 @@ public sealed class AppointmentService(
         var outcome = await SaveAsync(appt, ct);
         if (outcome.Error != AppointmentError.None) return outcome;
 
-        // Cobrança: a pagar vira cancelada; paga online é estornada (spec pagamentos, decisão 6).
+        // Cobrança: a pagar vira cancelada; paga online é estornada.
         await payments.OnAppointmentCancelledAsync(appt.Id, ct);
         return new(AppointmentError.None, (await ProjectAsync(db.Appointments.AsNoTracking().Where(a => a.Id == appt.Id), ct)).Single());
     }

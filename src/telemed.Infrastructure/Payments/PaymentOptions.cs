@@ -1,6 +1,5 @@
 namespace telemed.Infrastructure.Payments;
 
-/// <summary>Seção "Payments" (spec pagamentos, configuração).</summary>
 public sealed class PaymentOptions
 {
     public const string Section = "Payments";

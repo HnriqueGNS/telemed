@@ -20,10 +20,10 @@ public sealed class TeleconsultService(
     TimeProvider clock,
     ILogger<TeleconsultService> logger) : ITeleconsultService
 {
-    /// <summary>A sala de espera abre 15 min antes (decisão 5 de telas-do-paciente).</summary>
+    /// <summary>A sala de espera abre 15 min antes.</summary>
     public static readonly TimeSpan OpensBefore = TimeSpan.FromMinutes(15);
 
-    /// <summary>Aceita entrada até 30 min depois do fim previsto (decisão 4 da spec teleconsulta).</summary>
+    /// <summary>Aceita entrada até 30 min depois do fim previsto.</summary>
     public static readonly TimeSpan ClosesAfter = TimeSpan.FromMinutes(30);
 
     /// <summary>A tela do paciente avisa a cada 5 s; sem aviso há 20 s, ele saiu da espera.</summary>
@@ -32,8 +32,6 @@ public sealed class TeleconsultService(
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
     private sealed record Row(Appointment A, Guid PatientUserId, string PatientName, Guid DoctorUserId, string DoctorName);
-
-    // ----- Médico -----
 
     public async Task<RoomResult> GetForDoctorAsync(Guid appointmentId, CancellationToken ct = default)
     {
@@ -109,8 +107,6 @@ public sealed class TeleconsultService(
         return new(RoomError.None, Info(row, null));
     }
 
-    // ----- Paciente -----
-
     public async Task<RoomResult> PatientWaitAsync(Guid appointmentId, CancellationToken ct = default)
     {
         if (currentUser.UserId is not { } uid) return new(RoomError.NotFound);
@@ -145,8 +141,6 @@ public sealed class TeleconsultService(
 
         return new(RoomError.None, Info(row, token));
     }
-
-    // ----- Apoio -----
 
     private static string RoomName(Appointment a) => a.Id.ToString();
 
