@@ -45,6 +45,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetC
     public DbSet<ClinicalAddendum> ClinicalAddenda => Set<ClinicalAddendum>();
     public DbSet<ClinicalSummary> ClinicalSummaries => Set<ClinicalSummary>();
     public DbSet<MedicalDocument> MedicalDocuments => Set<MedicalDocument>();
+    public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<SignatureSession> SignatureSessions => Set<SignatureSession>();
 
     /// <summary>Chaves do cookie de sessão, cifradas com a chave dos campos sensíveis (FieldEncryptorXmlEncryptor).</summary>
@@ -156,6 +157,20 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetC
         b.Entity<SignatureSession>().Property(x => x.StateHash).HasMaxLength(64);
         b.Entity<SignatureSession>().Property(x => x.CodeVerifier).HasConversion(encrypted);
         b.Entity<SignatureSession>().HasOne<MedicalDocument>().WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
+
+        // Pagamentos (spec pagamentos): uma cobrança por consulta; credenciais da clínica criptografadas.
+        b.Entity<Clinic>().Property(x => x.MercadoPagoAccessToken).HasConversion(encryptedNullable);
+        b.Entity<Clinic>().Property(x => x.MercadoPagoWebhookSecret).HasConversion(encryptedNullable);
+        b.Entity<Payment>().HasIndex(x => x.AppointmentId).IsUnique();
+        b.Entity<Payment>().HasIndex(x => new { x.ClinicId, x.Status });
+        b.Entity<Payment>().HasIndex(x => new { x.ClinicId, x.PatientId });
+        b.Entity<Payment>().Property(x => x.Status).HasMaxLength(20).IsConcurrencyToken();
+        b.Entity<Payment>().Property(x => x.Method).HasMaxLength(10);
+        b.Entity<Payment>().Property(x => x.Provider).HasMaxLength(20);
+        b.Entity<Payment>().Property(x => x.ProviderPaymentId).HasMaxLength(64);
+        b.Entity<Payment>().Property(x => x.AdjustmentReason).HasConversion(encryptedNullable);
+        b.Entity<Payment>().HasOne<Appointment>().WithMany().HasForeignKey(x => x.AppointmentId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<Payment>().HasOne<Patient>().WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
 
         // Isolamento entre as clínicas: aplicado a toda entidade ITenantEntity, inclusive às futuras.
         foreach (var entityType in b.Model.GetEntityTypes()

@@ -22,6 +22,25 @@ public sealed class DataSubjectRequestService(
     /// <summary>Nome mostrado no lugar do da conta depois da exclusão.</summary>
     public const string AnonymizedName = "Conta excluída";
 
+    private static readonly Dictionary<string, string> PaymentLabels = new()
+    {
+        [PaymentStatuses.Pending] = "A pagar",
+        [PaymentStatuses.Paid] = "Paga",
+        [PaymentStatuses.Waived] = "Isenta",
+        [PaymentStatuses.Cancelled] = "Cancelada",
+        [PaymentStatuses.RefundPending] = "A devolver",
+        [PaymentStatuses.Refunded] = "Devolvida"
+    };
+
+    private static readonly Dictionary<string, string> MethodLabels = new()
+    {
+        [PaymentMethods.Online] = "Online",
+        [PaymentMethods.Cash] = "Dinheiro",
+        [PaymentMethods.Card] = "Cartão",
+        [PaymentMethods.Pix] = "Pix",
+        [PaymentMethods.Other] = "Outra"
+    };
+
     private static readonly Dictionary<string, string> ActionLabels = new()
     {
         [AuditActions.ConsentAccepted] = "Aceite dos termos",
@@ -282,6 +301,17 @@ public sealed class DataSubjectRequestService(
                 d.CancelledAt))
             .ToList();
 
+        // Cobranças das consultas (spec pagamentos).
+        var pagamentos = patient is null ? [] : (await (from p in db.Payments.AsNoTracking()
+                                                       join a in db.Appointments on p.AppointmentId equals a.Id
+                                                       where p.PatientId == patient.Id
+                                                       orderby a.StartsAt
+                                                       select new { a.StartsAt, p.AmountCents, p.Status, p.Method, p.PaidAt, p.RefundedAt })
+                .ToListAsync(ct))
+            .Select(p => new ExportPagamento(p.StartsAt, p.AmountCents / 100m, PaymentLabels.GetValueOrDefault(p.Status, p.Status),
+                p.Method is null ? null : MethodLabels.GetValueOrDefault(p.Method, p.Method), p.PaidAt, p.RefundedAt))
+            .ToList();
+
         var data = new PersonalDataExport(
             DateTime.UtcNow,
             clinic,
@@ -292,6 +322,7 @@ public sealed class DataSubjectRequestService(
             logs.Select(l => new ExportRegistro(l.OccurredAt, ActionLabels.GetValueOrDefault(l.Action, l.Action), l.IpAddress)).ToList(),
             prontuario,
             documentos,
+            pagamentos,
             "Dados guardados pelo Telemed para esta clínica na data da geração. Para corrigir nome, CPF ou data de nascimento, fale com a recepção da clínica.");
 
         audit.Record(AuditActions.DataExportDownloaded, nameof(DataSubjectRequest), request.Id, null, userId);

@@ -54,6 +54,8 @@ internal static class TeleconsultErrors
         RoomError.InvalidOutcome => c.BadRequest(new { error = "Informe realizada ou faltou.", field = "status" }),
         RoomError.Unavailable => c.StatusCode(StatusCodes.Status503ServiceUnavailable,
             new { error = "A teleconsulta está indisponível no momento. Tente de novo em instantes ou fale com a clínica." }),
+        RoomError.PaymentRequired => c.StatusCode(StatusCodes.Status402PaymentRequired,
+            new { error = "A clínica pede o pagamento antes da teleconsulta. Pague para entrar na sala.", paymentRequired = true }),
         _ => c.Conflict(new { error = "A consulta foi alterada ao mesmo tempo. Tente de novo." })
     };
 }

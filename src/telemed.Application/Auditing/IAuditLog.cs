@@ -80,4 +80,15 @@ public static class AuditActions
     public const string DocumentDiscarded = "document.discarded";
     public const string DocumentCancelled = "document.cancelled";
     public const string DocumentDownloaded = "document.downloaded";
+    /// <summary>Pagamentos (spec pagamentos). Data: "online" ou a forma do balcão; nunca valores de motivo.</summary>
+    public const string PaymentPaid = "payment.paid";
+    public const string PaymentDiscounted = "payment.discounted";
+    public const string PaymentWaived = "payment.waived";
+    public const string PaymentRefundRequested = "payment.refund_requested";
+    public const string PaymentRefundFailed = "payment.refund_failed";
+    /// <summary>Data: "online" ou "manual".</summary>
+    public const string PaymentRefunded = "payment.refunded";
+    /// <summary>Data: os campos alterados ("regra", "credenciais"), nunca os valores.</summary>
+    public const string ClinicPaymentSettings = "clinic.payment_settings";
+    public const string DoctorPrices = "doctor.prices";
 }

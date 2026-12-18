@@ -1,14 +1,22 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using telemed.Application.Abstractions;
 using telemed.Application.Auditing;
 using telemed.Application.Clinics;
+using telemed.Application.Payments;
 using telemed.Domain.Common;
 using telemed.Domain.Entities;
+using telemed.Infrastructure.Email;
 using telemed.Infrastructure.Persistence;
 
 namespace telemed.Infrastructure.Clinics;
 
-public sealed class ClinicService(AppDbContext db, IAuditLog audit, ICurrentUser currentUser) : IClinicService
+public sealed class ClinicService(
+    AppDbContext db,
+    IAuditLog audit,
+    ICurrentUser currentUser,
+    IPaymentGateway gateway,
+    IOptions<EmailOptions> emailOptions) : IClinicService
 {
     public async Task<ClinicDetail?> GetAsync(CancellationToken ct = default)
     {
@@ -88,6 +96,74 @@ public sealed class ClinicService(AppDbContext db, IAuditLog audit, ICurrentUser
 
         return UpdateClinicResult.Updated;
     }
+
+    public async Task<PaymentSettings?> GetPaymentSettingsAsync(CancellationToken ct = default)
+    {
+        var clinic = await CurrentAsync(ct);
+        return clinic is null ? null : Settings(clinic);
+    }
+
+    public async Task<UpdatePaymentSettingsResult> UpdatePaymentSettingsAsync(PaymentSettingsData data, CancellationToken ct = default)
+    {
+        var clinic = await CurrentAsync(ct);
+        if (clinic is null) return UpdatePaymentSettingsResult.NotFound;
+
+        var token = data.AccessToken?.Trim();
+        var secret = data.WebhookSecret?.Trim();
+        var replacing = !string.IsNullOrEmpty(token) || !string.IsNullOrEmpty(secret);
+        if (replacing && (data.RemoveCredentials || !Credential(token) || !Credential(secret))) return UpdatePaymentSettingsResult.Invalid;
+
+        if (replacing)
+        {
+            if (!gateway.IsAvailable) return UpdatePaymentSettingsResult.GatewayUnavailable;
+            try
+            {
+                if (!await gateway.ValidateAccessTokenAsync(token!, ct)) return UpdatePaymentSettingsResult.InvalidToken;
+            }
+            catch (PaymentGatewayException)
+            {
+                return UpdatePaymentSettingsResult.GatewayFailed;
+            }
+        }
+
+        var fields = new List<string>();
+        if (clinic.RequireTelehealthPrepayment != data.RequireTelehealthPrepayment)
+        {
+            clinic.RequireTelehealthPrepayment = data.RequireTelehealthPrepayment;
+            fields.Add("regra");
+        }
+
+        if (replacing)
+        {
+            clinic.MercadoPagoAccessToken = token;
+            clinic.MercadoPagoWebhookSecret = secret;
+            fields.Add("credenciais");
+        }
+        else if (data.RemoveCredentials && clinic.MercadoPagoAccessToken is not null)
+        {
+            clinic.MercadoPagoAccessToken = null;
+            clinic.MercadoPagoWebhookSecret = null;
+            fields.Add("credenciais_removidas");
+        }
+
+        if (fields.Count > 0)
+        {
+            audit.Record(AuditActions.ClinicPaymentSettings, nameof(Clinic), clinic.Id, string.Join(",", fields));
+            await db.SaveChangesAsync(ct);
+        }
+
+        return UpdatePaymentSettingsResult.Updated;
+    }
+
+    private static bool Credential(string? value) =>
+        value is { Length: >= 10 and <= 300 } && !value.Any(char.IsWhiteSpace);
+
+    private PaymentSettings Settings(Clinic clinic) => new(
+        clinic.RequireTelehealthPrepayment,
+        clinic.MercadoPagoAccessToken is not null,
+        gateway.IsAvailable,
+        gateway.IsTest,
+        $"{emailOptions.Value.LinkBaseUrl?.TrimEnd('/')}/api/payments/webhooks/mercadopago/{clinic.Id}");
 
     /// <summary>Clinic não é ITenantEntity (é o próprio tenant): o filtro pela clínica da sessão é explícito.</summary>
     private Task<Clinic?> CurrentAsync(CancellationToken ct)

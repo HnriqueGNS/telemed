@@ -18,5 +18,17 @@ public class Doctor : ITenantEntity
     public bool OffersTelehealth { get; set; } = true;
     public bool OffersInPerson { get; set; } = true;
 
+    /// <summary>Valor da teleconsulta, em centavos. Sem valor, a teleconsulta não é cobrada (spec pagamentos).</summary>
+    public int? TelehealthPriceCents { get; set; }
+
+    /// <summary>Valor da consulta presencial, em centavos.</summary>
+    public int? InPersonPriceCents { get; set; }
+
+    public const int MinPriceCents = 100;
+    public const int MaxPriceCents = 10_000_000;
+
+    public int? PriceFor(string appointmentType) =>
+        appointmentType == AppointmentTypes.Telehealth ? TelehealthPriceCents : InPersonPriceCents;
+
     public static readonly int[] AllowedSlotMinutes = [15, 20, 30, 45, 60];
 }

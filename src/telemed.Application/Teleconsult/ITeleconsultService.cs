@@ -48,7 +48,9 @@ public enum RoomError
     TooEarly,
     InvalidOutcome,
     Unavailable,
-    Conflict
+    Conflict,
+    /// <summary>A clínica exige o pagamento antes da teleconsulta e a cobrança está a pagar (spec pagamentos).</summary>
+    PaymentRequired
 }
 
 /// <param name="Token">Só quando a pessoa pode entrar na chamada.</param>

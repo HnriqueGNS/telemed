@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using telemed.Application.Abstractions;
 using telemed.Application.Auditing;
 using telemed.Application.Consents;
+using telemed.Application.Payments;
 using telemed.Application.Teleconsult;
 using telemed.Domain.Entities;
 using telemed.Infrastructure.Persistence;
@@ -13,6 +14,7 @@ public sealed class TeleconsultService(
     AppDbContext db,
     IVideoRooms rooms,
     IConsentService consents,
+    IPaymentService payments,
     IAuditLog audit,
     ICurrentUser currentUser,
     TimeProvider clock,
@@ -119,6 +121,7 @@ public sealed class TeleconsultService(
         if (a.CallEndedAt is not null && !a.IsActive) return new(RoomError.None, Info(row, null));
         if (!a.IsActive) return new(RoomError.NotActive);
         if (!await consents.HasActiveConsentAsync(uid, ct)) return new(RoomError.ConsentRequired);
+        if (await payments.BlocksTeleconsultAsync(a.Id, ct)) return new(RoomError.PaymentRequired, Info(row, null));
         if (!InWindow(a)) return new(RoomError.OutsideWindow, Info(row, null));
         if (!rooms.Configured) return new(RoomError.Unavailable);
 

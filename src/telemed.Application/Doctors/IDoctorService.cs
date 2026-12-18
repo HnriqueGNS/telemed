@@ -25,7 +25,12 @@ public interface IDoctorService
     /// e o convite pendente deixa de valer. O registro e a auditoria ficam.
     /// </summary>
     Task<SetActiveResult> SetActiveAsync(Guid doctorId, bool active, CancellationToken ct = default);
+
+    /// <summary>Só o admin (spec pagamentos). Sem valor, o tipo não é cobrado; não muda cobranças existentes.</summary>
+    Task<SetPricesResult> SetPricesAsync(Guid doctorId, int? telehealthCents, int? inPersonCents, CancellationToken ct = default);
 }
+
+public enum SetPricesResult { Updated, NotFound, Invalid }
 
 /// <summary>Dados do registro. Crm pode vir com pontos; CrmState é a UF do conselho.</summary>
 public sealed record DoctorData(string FullName, string Crm, string CrmState, string Specialty);
@@ -66,4 +71,6 @@ public sealed record DoctorDetail(
     string CrmState,
     string Specialty,
     string Access,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    int? TelehealthPriceCents = null,
+    int? InPersonPriceCents = null);

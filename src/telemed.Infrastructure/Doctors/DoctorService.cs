@@ -196,6 +196,22 @@ public sealed class DoctorService(
         return UpdateDoctorResult.Updated;
     }
 
+    public async Task<SetPricesResult> SetPricesAsync(Guid doctorId, int? telehealthCents, int? inPersonCents, CancellationToken ct = default)
+    {
+        static bool Valid(int? cents) => cents is null or (>= Doctor.MinPriceCents and <= Doctor.MaxPriceCents);
+        if (!Valid(telehealthCents) || !Valid(inPersonCents)) return SetPricesResult.Invalid;
+
+        var doctor = await db.Doctors.FirstOrDefaultAsync(d => d.Id == doctorId, ct);
+        if (doctor is null) return SetPricesResult.NotFound;
+        if (doctor.TelehealthPriceCents == telehealthCents && doctor.InPersonPriceCents == inPersonCents) return SetPricesResult.Updated;
+
+        doctor.TelehealthPriceCents = telehealthCents;
+        doctor.InPersonPriceCents = inPersonCents;
+        audit.Record(AuditActions.DoctorPrices, nameof(Doctor), doctor.Id);
+        await db.SaveChangesAsync(ct);
+        return SetPricesResult.Updated;
+    }
+
     public async Task<DoctorInviteCheck> CheckInviteAsync(Guid doctorId, CancellationToken ct = default)
     {
         var userId = await db.Doctors.Where(d => d.Id == doctorId).Select(d => (Guid?)d.UserId).FirstOrDefaultAsync(ct);
@@ -270,7 +286,9 @@ public sealed class DoctorService(
         d.CrmState,
         d.Specialty,
         AccessOf(account),
-        d.CreatedAt);
+        d.CreatedAt,
+        d.TelehealthPriceCents,
+        d.InPersonPriceCents);
 
     private static string AccessOf(Account? account) => account switch
     {

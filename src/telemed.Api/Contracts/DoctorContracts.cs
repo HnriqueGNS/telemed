@@ -30,11 +30,16 @@ public record DoctorResponse(
     string CrmState,
     string Specialty,
     string Access,
-    DateTime CreatedAt)
+    DateTime CreatedAt,
+    int? TelehealthPriceCents,
+    int? InPersonPriceCents)
 {
     public static DoctorResponse From(DoctorDetail d) =>
-        new(d.Id, d.FullName, d.Email, d.Crm, d.CrmState, d.Specialty, d.Access, d.CreatedAt);
+        new(d.Id, d.FullName, d.Email, d.Crm, d.CrmState, d.Specialty, d.Access, d.CreatedAt, d.TelehealthPriceCents, d.InPersonPriceCents);
 }
+
+/// <summary>Valores em centavos; nulo tira a cobrança do tipo (spec pagamentos).</summary>
+public record DoctorPricesRequest(int? TelehealthCents, int? InPersonCents);
 
 /// <summary>Só o admin. Cnpj e Address vazios apagam o valor.</summary>
 public record UpdateClinicRequest(

@@ -96,6 +96,8 @@ Sobe a API na porta 5142, no lugar do `dotnet run`, e aplica as migrations ao su
 | `Email:Smtp:Host`, `Port`, `Security`, `Username`, `Password`, `FromAddress`, `FromName` | SMTP de produção; `Security` é `StartTls` (padrão) ou `SslOnConnect` (`None` só em desenvolvimento) |
 | `Signature:Provider` | Assinatura dos documentos médicos: `Psc` (certificado ICP-Brasil em nuvem) ou `Dev` (teste, só em desenvolvimento, padrão lá); vazio fora de desenvolvimento deixa a emissão indisponível |
 | `Signature:Psc:BaseUrl`, `ClientId`, `ClientSecret`, `RedirectUri` | PSC credenciado pelo ITI (API padrão `/v0/oauth`); `RedirectUri` é a URL pública de `/api/documents/signature/callback` |
+| `Payments:Provider` | Pagamento online das consultas: `MercadoPago` (credenciais de cada clínica, cadastradas pelo admin) ou `Dev` (teste, só em desenvolvimento, padrão lá); vazio fora de desenvolvimento deixa só a baixa manual |
+| `Payments:MercadoPago:BaseUrl` | Endereço da API do Mercado Pago (padrão `https://api.mercadopago.com`) |
 
 Em desenvolvimento, guarde a conexão e as chaves com `dotnet user-secrets` no projeto `src/telemed.Api`; em container, use variáveis de ambiente (`Encryption__Key`, `Cors__AllowedOrigins__0` etc.). As chaves de sessão (Data Protection) ficam na tabela `DataProtectionKeys`, cifradas com `Encryption:Key`.
 
@@ -122,7 +124,7 @@ O guia [docs/implantacao.md](docs/implantacao.md) cobre a subida em um servidor 
 - [x] **Etapa 5:** teleconsulta por vídeo (LiveKit próprio, sem gravação; sala de espera 15 min antes, o médico admite e encerra registrando o desfecho; falta o TURN sobre TLS para redes que só liberam a porta 443)
 - [x] **Etapa 6:** prontuário eletrônico criptografado e auditado (evolução SOAP por consulta com rascunho, finalização e adendos, resumo clínico versionado, acesso só de médicos com vínculo e cada leitura auditada)
 - [ ] **Etapa 7:** receitas e atestados com assinatura digital (em andamento: receita simples, atestado e pedido de exames em PDF com assinatura PAdES pelo certificado ICP-Brasil em nuvem do médico, entrega na conta do paciente e verificação pública por código e QR; falta o contrato com um PSC para a assinatura valer)
-- [ ] **Etapa 8:** pagamentos e painel administrativo
+- [ ] **Etapa 8:** pagamentos e painel administrativo (em andamento: valores por médico e tipo, pagamento online pelo Mercado Pago na conta de cada clínica, baixa manual, desconto, isenção, estorno automático e teleconsulta que só abre paga, se a clínica quiser; falta o painel administrativo)
 
 ## Princípios de privacidade e segurança
 

@@ -113,6 +113,16 @@ public class DoctorsController(
     [HttpPost("{id:guid}/reactivate")]
     public Task<IActionResult> Reactivate(Guid id, CancellationToken ct) => SetActiveAsync(id, true, ct);
 
+    [Authorize(Roles = Roles.Admin)]
+    [HttpPut("{id:guid}/prices")]
+    public async Task<IActionResult> SetPrices(Guid id, DoctorPricesRequest req, CancellationToken ct) =>
+        await doctors.SetPricesAsync(id, req.TelehealthCents, req.InPersonCents, ct) switch
+        {
+            SetPricesResult.Updated => Ok(DoctorResponse.From((await doctors.GetAsync(id, ct))!)),
+            SetPricesResult.NotFound => NotFound(),
+            _ => BadRequest(new { error = "Informe valores entre R$ 1,00 e R$ 100.000,00, ou deixe em branco para não cobrar." })
+        };
+
     private async Task<IActionResult> SetActiveAsync(Guid id, bool active, CancellationToken ct) =>
         await doctors.SetActiveAsync(id, active, ct) switch
         {
