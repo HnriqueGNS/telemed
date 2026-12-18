@@ -15,7 +15,6 @@ using telemed.Infrastructure.Persistence;
 
 namespace telemed.Api.Tests;
 
-/// <summary>Pagamentos das consultas (Etapa 8, spec pagamentos). Dados fictícios; gateway de teste ou Mercado Pago falso.</summary>
 public sealed class PaymentTests : IDisposable
 {
     private const string TokenValido = "TEST-token-valido-da-clinica";
@@ -169,7 +168,6 @@ public sealed class PaymentTests : IDisposable
         Assert.Equal("pending", tele.GetProperty("payment").GetProperty("status").GetString());
         Assert.Equal(20000, tele.GetProperty("payment").GetProperty("amountCents").GetInt32());
 
-        // Presencial sem valor: sem cobrança.
         var presencial = await OkJsonAsync(await paciente.PostAsJsonAsync("/api/my/appointments",
             new { doctorId = medico, startsAt = livres[1], type = "in_person", reason = "first_visit" }), HttpStatusCode.Created);
         Assert.Equal(JsonValueKind.Null, presencial.GetProperty("payment").ValueKind);
@@ -292,7 +290,6 @@ public sealed class PaymentTests : IDisposable
         var (pacienteId, paciente) = await PacienteAsync(clinica);
         var (consulta, cobranca) = await ConsultaCobradaAsync(clinica, medico, pacienteId, TimeSpan.FromDays(3));
 
-        // Sem credenciais, sem pagamento online.
         Assert.False((await OkJsonAsync(await paciente.GetAsync($"/api/my/appointments/{consulta}/payment"))).GetProperty("canPayOnline").GetBoolean());
         Assert.Equal(HttpStatusCode.Conflict, (await paciente.PostAsync($"/api/my/appointments/{consulta}/payment/checkout", null)).StatusCode);
 

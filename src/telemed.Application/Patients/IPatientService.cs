@@ -3,8 +3,8 @@ using telemed.Application.Consents;
 namespace telemed.Application.Patients;
 
 /// <summary>
-/// Ficha do paciente na clínica do contexto atual (Etapa 3 da spec telas-do-paciente). A ficha nasce junto
-/// com a conta: pelo cadastro do link da clínica ou pela recepção, com convite pessoal para criar a senha.
+/// A ficha nasce junto com a conta: pelo cadastro do link da clínica ou pela recepção, com convite pessoal
+/// para criar a senha.
 /// </summary>
 public interface IPatientService
 {
@@ -16,7 +16,6 @@ public interface IPatientService
 
     Task<PatientDetail?> GetAsync(Guid patientId, CancellationToken ct = default);
 
-    /// <summary>A ficha do próprio paciente logado.</summary>
     Task<PatientDetail?> GetByUserAsync(Guid userId, CancellationToken ct = default);
 
     /// <summary>CPF completo para a equipe. Grava a visualização na auditoria.</summary>
@@ -51,7 +50,6 @@ public enum InviteState { Pending, AlreadyActive, AccountDeleted, NotFound }
 
 public sealed record InviteCheck(InviteState State, Guid? UserId = null);
 
-/// <summary>Situação do acesso do paciente.</summary>
 public static class PatientAccess
 {
     /// <summary>Convite enviado, senha ainda não criada.</summary>

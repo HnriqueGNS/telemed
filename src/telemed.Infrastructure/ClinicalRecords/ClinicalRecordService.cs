@@ -13,7 +13,7 @@ public sealed partial class ClinicalRecordService(AppDbContext db, IAuditLog aud
     /// <summary>A evolução pode ser escrita desde que a sala da teleconsulta abre (15 min antes do início).</summary>
     public static readonly TimeSpan WritableBefore = TimeSpan.FromMinutes(15);
 
-    /// <summary>Vínculo: consulta realizada ou ativa com o paciente (decisão 2).</summary>
+    /// <summary>Vínculo: consulta realizada ou ativa com o paciente.</summary>
     internal static readonly string[] LinkStatuses =
         [AppointmentStatuses.Completed, AppointmentStatuses.AwaitingConfirmation, AppointmentStatuses.Confirmed];
 

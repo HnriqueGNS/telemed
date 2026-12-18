@@ -9,7 +9,6 @@ using telemed.Infrastructure.Persistence;
 
 namespace telemed.Api.Tests;
 
-/// <summary>Prontuário (Etapa 6, spec prontuario). Dados fictícios; nenhum texto clínico real.</summary>
 public sealed class ClinicalRecordTests : IDisposable
 {
     private readonly TelemedApiFactory _factory = new();
@@ -109,7 +108,6 @@ public sealed class ClinicalRecordTests : IDisposable
         Assert.Equal(HttpStatusCode.Conflict, (await cliMedico.PutAsJsonAsync($"/api/appointments/{futura}/note", Evolucao)).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await cliMedico.PutAsJsonAsync($"/api/appointments/{cancelada}/note", Evolucao)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await cliMedico.PutAsJsonAsync($"/api/appointments/{agora}/note", new { cid10 = "XYZ" })).StatusCode);
-        // Finalizar sem nada escrito: recusado.
         Assert.Equal(HttpStatusCode.BadRequest, (await cliMedico.PostAsync($"/api/appointments/{agora}/note/finalize", null)).StatusCode);
         // Só o médico da consulta escreve a evolução dela.
         Assert.Equal(HttpStatusCode.NotFound, (await cliOutro.PutAsJsonAsync($"/api/appointments/{agora}/note", Evolucao)).StatusCode);

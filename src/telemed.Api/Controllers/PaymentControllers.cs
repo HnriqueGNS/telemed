@@ -8,7 +8,7 @@ using telemed.Infrastructure.Payments;
 
 namespace telemed.Api.Controllers;
 
-/// <summary>Cobrança da consulta para a equipe (spec pagamentos). O médico só vê as dele, sem ações.</summary>
+/// <summary>Cobrança da consulta para a equipe. O médico só vê as dele, sem ações.</summary>
 [ApiController]
 [Route("api/appointments/{appointmentId:guid}/payment")]
 [Authorize(Roles = AgendaRoles.Staff, Policy = SecurityPolicies.ClinicalAccess)]

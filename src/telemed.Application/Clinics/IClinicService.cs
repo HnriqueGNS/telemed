@@ -1,6 +1,5 @@
 namespace telemed.Application.Clinics;
 
-/// <summary>Dados cadastrais da clínica do contexto atual (Etapa 3, spec medicos-e-clinica).</summary>
 public interface IClinicService
 {
     Task<ClinicDetail?> GetAsync(CancellationToken ct = default);
@@ -8,7 +7,7 @@ public interface IClinicService
     /// <summary>Só o admin. Grava na auditoria os campos alterados, sem os valores.</summary>
     Task<UpdateClinicResult> UpdateAsync(ClinicData data, CancellationToken ct = default);
 
-    /// <summary>Só o admin (spec pagamentos). As credenciais nunca voltam: só se estão configuradas.</summary>
+    /// <summary>Só o admin. As credenciais nunca voltam, só se estão configuradas.</summary>
     Task<PaymentSettings?> GetPaymentSettingsAsync(CancellationToken ct = default);
 
     /// <summary>Credenciais novas são testadas no gateway antes de gravar; gravadas criptografadas.</summary>

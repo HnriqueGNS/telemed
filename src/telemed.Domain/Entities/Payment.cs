@@ -3,8 +3,8 @@ using telemed.Domain.Common;
 namespace telemed.Domain.Entities;
 
 /// <summary>
-/// Cobrança de uma consulta (spec pagamentos). Nasce no agendamento quando o médico tem valor para o tipo da
-/// consulta; uma por consulta. Valores em centavos de real.
+/// Nasce no agendamento quando o médico tem valor para o tipo da consulta; uma por consulta.
+/// Valores em centavos de real.
 /// </summary>
 public class Payment : ITenantEntity
 {

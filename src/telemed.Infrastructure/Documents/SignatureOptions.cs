@@ -1,6 +1,5 @@
 namespace telemed.Infrastructure.Documents;
 
-/// <summary>Assinatura dos documentos médicos (spec documentos, "Configuração da assinatura").</summary>
 public sealed class SignatureOptions
 {
     public const string Section = "Signature";

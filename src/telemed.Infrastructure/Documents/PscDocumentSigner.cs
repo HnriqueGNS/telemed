@@ -10,7 +10,7 @@ namespace telemed.Infrastructure.Documents;
 /// <summary>
 /// PSC com a API padrão do ITI para prestadores de serviço de confiança (OAuth 2.0 com PKCE; rotas /v0/oauth/*).
 /// Uma autorização por assinatura (escopo single_signature). O hash vai ao PSC, a assinatura volta (formato RAW).
-/// Precisa ser homologado com o PSC contratado (spec documentos, pendências).
+/// TODO: homologar com o PSC contratado.
 /// </summary>
 public sealed class PscDocumentSigner(HttpClient http, IOptions<SignatureOptions> options) : IDocumentSigner
 {

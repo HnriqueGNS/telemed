@@ -114,7 +114,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetC
 
         b.Entity<IdentityUserToken<Guid>>().Property(t => t.Value).HasConversion(encryptedNullable);
 
-        // Prontuário (spec prontuario): todo texto clínico cifrado; uma evolução por consulta.
+        // Prontuário: todo texto clínico cifrado; uma evolução por consulta.
         b.Entity<ClinicalNote>().HasIndex(n => n.AppointmentId).IsUnique();
         b.Entity<ClinicalNote>().HasIndex(n => new { n.ClinicId, n.PatientId, n.CreatedAt });
         b.Entity<ClinicalNote>().Property(n => n.Status).HasMaxLength(10).IsConcurrencyToken();
@@ -138,7 +138,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetC
         b.Entity<ClinicalSummary>().HasOne<Patient>().WithMany().HasForeignKey(x => x.PatientId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<ClinicalSummary>().HasOne<Doctor>().WithMany().HasForeignKey(x => x.DoctorId).OnDelete(DeleteBehavior.Restrict);
 
-        // Documentos médicos (spec documentos): conteúdo, PDF e motivo do cancelamento cifrados.
+        // Documentos médicos: conteúdo, PDF e motivo do cancelamento cifrados.
         b.Entity<MedicalDocument>().HasIndex(x => x.VerificationCode).IsUnique();
         b.Entity<MedicalDocument>().HasIndex(x => new { x.ClinicId, x.AppointmentId });
         b.Entity<MedicalDocument>().HasIndex(x => new { x.ClinicId, x.PatientId, x.Status });
@@ -158,7 +158,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, Microsoft.AspNetC
         b.Entity<SignatureSession>().Property(x => x.CodeVerifier).HasConversion(encrypted);
         b.Entity<SignatureSession>().HasOne<MedicalDocument>().WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
 
-        // Pagamentos (spec pagamentos): uma cobrança por consulta; credenciais da clínica criptografadas.
+        // Pagamentos: uma cobrança por consulta; credenciais da clínica criptografadas.
         b.Entity<Clinic>().Property(x => x.MercadoPagoAccessToken).HasConversion(encryptedNullable);
         b.Entity<Clinic>().Property(x => x.MercadoPagoWebhookSecret).HasConversion(encryptedNullable);
         b.Entity<Payment>().HasIndex(x => x.AppointmentId).IsUnique();

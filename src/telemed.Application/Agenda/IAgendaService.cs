@@ -1,6 +1,6 @@
 namespace telemed.Application.Agenda;
 
-/// <summary>Grade, bloqueios e horários livres dos médicos (spec agenda). Tudo na clínica do usuário logado.</summary>
+/// <summary>Tudo na clínica do usuário logado.</summary>
 public interface IScheduleService
 {
     Task<ScheduleInfo?> GetScheduleAsync(Guid doctorId, CancellationToken ct = default);
@@ -38,7 +38,7 @@ public interface IAppointmentService
     Task<AppointmentOutcome> CancelByStaffAsync(Guid id, string reason, CancellationToken ct = default);
     Task<AppointmentOutcome> SetOutcomeAsync(Guid id, string status, Guid? onlyDoctorUserId, CancellationToken ct = default);
 
-    /// <summary>Pendências do Painel (spec telas-do-paciente, decisão 3): no escopo do médico, quando onlyDoctorUserId vem.</summary>
+    /// <summary>Pendências do Painel. Com onlyDoctorUserId, só as das consultas desse médico.</summary>
     Task<AgendaSummary> SummaryAsync(Guid? onlyDoctorUserId, CancellationToken ct = default);
 
     Task<IReadOnlyList<DoctorOption>> ListBookableDoctorsAsync(CancellationToken ct = default);
@@ -78,7 +78,7 @@ public sealed record AgendaSummary(int AwaitingTomorrow, int MissingOutcome, IRe
 
 public sealed record RevokedPatient(Guid PatientId, string FullName, int Upcoming, DateTime RevokedAt);
 
-/// <param name="TelehealthPriceCents">Valor da teleconsulta (spec pagamentos); sem valor, não é cobrada.</param>
+/// <param name="TelehealthPriceCents">Sem valor, a teleconsulta não é cobrada.</param>
 public sealed record DoctorOption(Guid Id, string FullName, string Specialty, bool OffersTelehealth, bool OffersInPerson, int SlotMinutes,
     int? TelehealthPriceCents = null, int? InPersonPriceCents = null);
 

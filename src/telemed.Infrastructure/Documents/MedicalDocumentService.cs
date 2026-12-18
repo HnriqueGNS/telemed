@@ -253,8 +253,8 @@ public sealed partial class MedicalDocumentService(
             .ToListAsync(ct);
 
     /// <summary>
-    /// Verificação pública: ignora o filtro de clínica só para achar o código e devolve apenas os dados da spec
-    /// (sem paciente nem conteúdo).
+    /// Verificação pública: ignora o filtro de clínica só para achar o código e devolve só o necessário para
+    /// conferir o documento (sem paciente nem conteúdo).
     /// </summary>
     public async Task<PublicDocumentInfo?> VerifyAsync(string code, CancellationToken ct = default)
     {

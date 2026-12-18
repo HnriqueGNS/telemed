@@ -1,6 +1,6 @@
 namespace telemed.Application.Teleconsult;
 
-/// <summary>Sala da teleconsulta (spec teleconsulta). Sem gravação; o médico admite e encerra.</summary>
+/// <summary>Sem gravação; o médico admite e encerra.</summary>
 public interface ITeleconsultService
 {
     /// <summary>Situação da sala para o médico da consulta (null se a consulta não for dele).</summary>
@@ -49,7 +49,7 @@ public enum RoomError
     InvalidOutcome,
     Unavailable,
     Conflict,
-    /// <summary>A clínica exige o pagamento antes da teleconsulta e a cobrança está a pagar (spec pagamentos).</summary>
+    /// <summary>A clínica exige o pagamento antes da teleconsulta e a cobrança está a pagar.</summary>
     PaymentRequired
 }
 

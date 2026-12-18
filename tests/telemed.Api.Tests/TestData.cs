@@ -132,7 +132,6 @@ internal static class TestData
         }
     }
 
-    /// <summary>Cadastra e entra como paciente.</summary>
     public static async Task EntrarComoPacienteAsync(TelemedApiFactory factory, HttpClient client, Guid clinicId)
     {
         var email = await CadastrarAsync(factory, client, clinicId: clinicId);

@@ -282,10 +282,10 @@ public sealed class DataSubjectRequestService(
             .Select(a => new { a.OccurredAt, a.Action, IpAddress = a.ActorUserId == userId ? a.IpAddress : null })
             .ToListAsync(ct);
 
-        // Prontuário: resumo atual e evoluções finalizadas com adendos (spec prontuario, decisão 4).
+        // Prontuário: resumo atual e evoluções finalizadas com adendos.
         var prontuario = patient is null ? null : Prontuario(await records.ExportAsync(patient.Id, ct));
 
-        // Documentos assinados (spec documentos); os que aguardam assinatura ficam fora.
+        // Documentos assinados; os que aguardam assinatura ficam fora.
         var documentos = patient is null ? [] : (await documents.ExportAsync(patient.Id, ct))
             .Select(d => new ExportDocumento(
                 d.Type switch
@@ -301,7 +301,6 @@ public sealed class DataSubjectRequestService(
                 d.CancelledAt))
             .ToList();
 
-        // Cobranças das consultas (spec pagamentos).
         var pagamentos = patient is null ? [] : (await (from p in db.Payments.AsNoTracking()
                                                        join a in db.Appointments on p.AppointmentId equals a.Id
                                                        where p.PatientId == patient.Id
@@ -363,7 +362,7 @@ public sealed class DataSubjectRequestService(
     }
 
     /// <summary>
-    /// Exclusão (decisão 7): saem e-mail, senha, 2FA, códigos de recuperação, logins externos, telefone e sessões.
+    /// Saem e-mail, senha, 2FA, códigos de recuperação, logins externos, telefone e sessões.
     /// Ficam a ficha (nome, CPF e nascimento, que identificam o prontuário), os aceites e a auditoria.
     /// Roda na transação de quem chama, depois da resposta do pedido.
     /// </summary>

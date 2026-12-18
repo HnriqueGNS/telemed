@@ -63,7 +63,7 @@ public class PrivacyController(IDataSubjectRequestService requests, ICurrentUser
     }
 }
 
-/// <summary>Pedidos do titular da clínica do admin logado (decisão 7: o admin responde em até 15 dias).</summary>
+/// <summary>Pedidos do titular da clínica do admin logado. O prazo de resposta é de 15 dias.</summary>
 [ApiController]
 [Route("api/admin/privacy-requests")]
 [Authorize(Roles = Roles.Admin, Policy = SecurityPolicies.ClinicalAccess)]

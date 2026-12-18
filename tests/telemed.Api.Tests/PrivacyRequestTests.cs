@@ -158,7 +158,6 @@ public sealed class PrivacyRequestTests : IDisposable
         }
 
         Assert.Equal(HttpStatusCode.Gone, (await paciente.Client.GetAsync($"/api/privacy/requests/{id}/export")).StatusCode);
-        // O pedido atendido não bloqueia um novo.
         await PedirAsync(paciente.Client, "copy");
     }
 
@@ -189,7 +188,6 @@ public sealed class PrivacyRequestTests : IDisposable
         cmd.CommandText = "SELECT RefusalReason FROM DataSubjectRequests";
         Assert.DoesNotContain("consulta", (string)(await cmd.ExecuteScalarAsync())!);
 
-        // A conta continua ativa.
         var login = await _factory.CreateApiClient().PostAsJsonAsync("/api/auth/login", new { email = paciente.Email, password = TestData.Senha });
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
     }

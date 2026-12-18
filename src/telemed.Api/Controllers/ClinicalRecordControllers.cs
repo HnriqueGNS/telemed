@@ -6,7 +6,7 @@ using telemed.Infrastructure.Identity;
 
 namespace telemed.Api.Controllers;
 
-/// <summary>Prontuário do paciente (spec prontuario): só médicos com vínculo; recepção e admin não leem nada clínico.</summary>
+/// <summary>Prontuário do paciente: só médicos com vínculo. Recepção e admin não leem nada clínico.</summary>
 [ApiController]
 [Route("api/patients/{patientId:guid}/record")]
 [Authorize(Roles = Roles.Doctor, Policy = SecurityPolicies.ClinicalAccess)]

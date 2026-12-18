@@ -3,7 +3,7 @@ using telemed.Domain.Common;
 namespace telemed.Domain.Entities;
 
 /// <summary>
-/// Receita, atestado ou pedido de exames emitido pelo médico numa consulta (spec documentos).
+/// Receita, atestado ou pedido de exames emitido pelo médico numa consulta.
 /// O conteúdo (JSON) e o PDF assinado são gravados cifrados.
 /// </summary>
 public class MedicalDocument : ITenantEntity

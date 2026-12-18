@@ -6,7 +6,7 @@ using telemed.Infrastructure.Identity;
 
 namespace telemed.Api.Controllers;
 
-/// <summary>Sala da teleconsulta para o médico da consulta (spec teleconsulta). Recepção e admin não entram.</summary>
+/// <summary>Sala da teleconsulta para o médico da consulta. Recepção e admin não entram.</summary>
 [ApiController]
 [Route("api/appointments/{id:guid}/room")]
 [Authorize(Roles = Roles.Doctor, Policy = SecurityPolicies.ClinicalAccess)]

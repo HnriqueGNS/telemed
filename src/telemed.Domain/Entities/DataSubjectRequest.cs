@@ -4,7 +4,7 @@ namespace telemed.Domain.Entities;
 
 /// <summary>
 /// Pedido do titular (LGPD, art. 18) feito pelo paciente: cópia ou exclusão dos dados.
-/// Vira pendência para o admin da clínica, com prazo de 15 dias (spec telas-do-paciente, decisão 7).
+/// Vira pendência para o admin da clínica, com prazo de 15 dias.
 /// </summary>
 public class DataSubjectRequest : ITenantEntity
 {
@@ -16,7 +16,6 @@ public class DataSubjectRequest : ITenantEntity
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid ClinicId { get; set; }
 
-    /// <summary>Conta do paciente que fez o pedido.</summary>
     public Guid UserId { get; set; }
 
     /// <summary>Um valor de DataSubjectRequestTypes.</summary>

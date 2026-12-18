@@ -13,8 +13,8 @@ using telemed.Infrastructure.Persistence;
 namespace telemed.Api.Controllers;
 
 /// <summary>
-/// Médicos da clínica (Etapa 3, spec medicos-e-clinica). A equipe consulta; recepção e admin cadastram,
-/// corrigem e convidam; só o admin desativa e reativa. Médico e admin precisam do 2FA ativo (ClinicalAccess).
+/// A equipe consulta; recepção e admin cadastram, corrigem e convidam; só o admin desativa e reativa.
+/// Médico e admin precisam do 2FA ativo (ClinicalAccess).
 /// </summary>
 [ApiController]
 [Route("api/doctors")]

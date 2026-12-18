@@ -12,7 +12,7 @@ using telemed.Infrastructure.Identity;
 
 namespace telemed.Api.Controllers;
 
-/// <summary>Documentos da consulta (spec documentos): só o médico dela emite.</summary>
+/// <summary>Documentos da consulta: só o médico dela emite.</summary>
 [ApiController]
 [Route("api/appointments/{appointmentId:guid}/documents")]
 [Authorize(Roles = Roles.Doctor, Policy = SecurityPolicies.ClinicalAccess)]

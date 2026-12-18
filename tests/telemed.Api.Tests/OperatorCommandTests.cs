@@ -14,7 +14,6 @@ using telemed.Infrastructure.Persistence;
 
 namespace telemed.Api.Tests;
 
-/// <summary>Implantação: comandos do operador (nova clínica e admin) e configuração do SMTP. Dados fictícios.</summary>
 public sealed partial class OperatorCommandTests : IDisposable
 {
     private readonly TelemedApiFactory _factory = new();

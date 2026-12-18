@@ -1,8 +1,8 @@
 namespace telemed.Application.Privacy;
 
 /// <summary>
-/// Pedidos do titular (spec docs/specs/telas-do-paciente.md, decisão 7). Tudo opera na clínica do contexto atual.
-/// Quem envia os avisos por e-mail é quem chama: os resultados trazem o destinatário quando há aviso a mandar.
+/// Tudo opera na clínica do contexto atual. Quem envia os avisos por e-mail é quem chama: os resultados
+/// trazem o destinatário quando há aviso a mandar.
 /// </summary>
 public interface IDataSubjectRequestService
 {
@@ -76,7 +76,7 @@ public sealed record PersonalDataExport(
     IReadOnlyList<ExportPagamento> Pagamentos,
     string Observacao);
 
-/// <summary>Cobrança de uma consulta (spec pagamentos). Valor em reais.</summary>
+/// <summary>Valor em reais.</summary>
 public sealed record ExportPagamento(DateTime Consulta, decimal Valor, string Situacao, string? Forma, DateTime? PagoEm, DateTime? DevolvidoEm);
 
 public sealed record ExportConta(string Nome, string? Email, bool EmailConfirmado, string? Telefone, bool VerificacaoEmDuasEtapas);
@@ -89,10 +89,10 @@ public sealed record ExportPedido(string Tipo, string Situacao, DateTime PedidoE
 
 public sealed record ExportRegistro(DateTime Quando, string Acao, string? Ip);
 
-/// <summary>Prontuário: resumo atual e evoluções finalizadas, sem rascunhos.</summary>
 /// <summary>Receita, atestado ou pedido de exames assinado (o PDF se baixa pela conta, em Meus documentos).</summary>
 public sealed record ExportDocumento(string Tipo, string Situacao, string Medico, DateTime Consulta, DateTime? AssinadoEm, DateTime? CanceladoEm);
 
+/// <summary>Prontuário: resumo atual e evoluções finalizadas, sem rascunhos.</summary>
 public sealed record ExportProntuario(ExportResumoClinico? Resumo, IReadOnlyList<ExportEvolucao> Evolucoes);
 
 public sealed record ExportResumoClinico(string? Alergias, string? Medicamentos, string? Problemas, string? Antecedentes, string AtualizadoPor, DateTime AtualizadoEm);
