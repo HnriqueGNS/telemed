@@ -47,9 +47,36 @@ public sealed partial class TwoFactorFlowTests : IDisposable
         var codigoErrado = Totp.Codigo(chave, DateTimeOffset.UtcNow.AddMinutes(10));
         Assert.Equal(HttpStatusCode.Unauthorized,
             (await client.PostAsJsonAsync("/api/auth/login-2fa", new { code = codigoErrado })).StatusCode);
+        // O código da ativação já foi usado: o login vai com o do próximo intervalo.
         Assert.Equal(HttpStatusCode.OK,
-            (await client.PostAsJsonAsync("/api/auth/login-2fa", new { code = Totp.Codigo(chave) })).StatusCode);
+            (await client.PostAsJsonAsync("/api/auth/login-2fa", new { code = Totp.Codigo(chave, DateTimeOffset.UtcNow.AddSeconds(30)) })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/auth/me")).StatusCode);
+    }
+
+    [Fact]
+    public async Task O_mesmo_codigo_do_autenticador_nao_vale_em_outra_sessao()
+    {
+        var client = _factory.CreateApiClient();
+        var email = await TestData.CadastrarAsync(_factory, client, perfil: "Admin");
+        var credenciais = new { email, password = TestData.Senha };
+        await client.PostAsJsonAsync("/api/auth/login", credenciais);
+        var uri = (await TestData.JsonAsync(await client.PostAsync("/api/auth/2fa/setup", null))).GetProperty("otpauthUri").GetString()!;
+        var chave = Segredo().Match(uri).Groups[1].Value;
+        Assert.Equal(HttpStatusCode.OK,
+            (await client.PostAsJsonAsync("/api/auth/2fa/enable", new { code = Totp.Codigo(chave) })).StatusCode);
+
+        // Código do próximo intervalo de 30 s: o Identity aceita, e ninguém o usou ainda.
+        var codigo = Totp.Codigo(chave, DateTimeOffset.UtcNow.AddSeconds(30));
+        var primeira = _factory.CreateApiClient();
+        await primeira.PostAsJsonAsync("/api/auth/login", credenciais);
+        Assert.Equal(HttpStatusCode.OK, (await primeira.PostAsJsonAsync("/api/auth/login-2fa", new { code = codigo })).StatusCode);
+
+        // Quem viu o código (por cima do ombro ou numa página falsa) e sabe a senha não entra com ele.
+        var segunda = _factory.CreateApiClient();
+        await segunda.PostAsJsonAsync("/api/auth/login", credenciais);
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await segunda.PostAsJsonAsync("/api/auth/login-2fa", new { code = codigo })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await segunda.GetAsync("/api/auth/me")).StatusCode);
     }
 
     [Fact]

@@ -242,7 +242,7 @@ public sealed partial class DoctorTests : IDisposable
         var novaSessao = Cliente(fabrica);
         var login = await TestData.JsonAsync(await novaSessao.PostAsJsonAsync("/api/auth/login", new { email, password = TestData.Senha }));
         Assert.True(login.GetProperty("requiresTwoFactor").GetBoolean());
-        Assert.Equal(HttpStatusCode.OK, (await novaSessao.PostAsJsonAsync("/api/auth/login-2fa", new { code = Totp.Codigo(chave) })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await novaSessao.PostAsJsonAsync("/api/auth/login-2fa", new { code = Totp.Codigo(chave, DateTimeOffset.UtcNow.AddSeconds(30)) })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await novaSessao.GetAsync("/api/patients")).StatusCode);
 
         var acoes = (await AuditoriaAsync()).Select(a => a.Action).ToList();
