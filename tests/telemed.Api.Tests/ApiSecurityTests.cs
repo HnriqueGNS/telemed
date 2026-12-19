@@ -126,4 +126,20 @@ public sealed class ApiSecurityTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
         Assert.Equal(email, (await TestData.JsonAsync(resposta)).GetProperty("email").GetString());
     }
+
+    [Fact]
+    public async Task Cookie_de_sessao_e_Lax_para_a_volta_do_certificador_chegar_logada()
+    {
+        // A volta do PSC (signature/callback) é uma navegação que começa no site do certificador: com Strict, o
+        // navegador não manda o cookie e o médico logado recebe 401. Lax manda em GET de navegação e segura POST,
+        // PUT e DELETE vindos de outro site.
+        var client = _factory.CreateApiClient();
+        var email = await TestData.CadastrarAsync(_factory, client);
+        var login = await client.PostAsJsonAsync("/api/auth/login", new { email, password = TestData.Senha });
+
+        var cookie = login.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("telemed.auth="));
+
+        Assert.Contains("samesite=lax", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
+    }
 }

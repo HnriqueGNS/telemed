@@ -98,6 +98,7 @@ builder.Services
     })
     .AddEntityFrameworkStores<AppDbContext>()
     .AddDefaultTokenProviders()
+    .AddTokenProvider<SingleUseAuthenticatorTokenProvider>(TokenOptions.DefaultAuthenticatorProvider)
     .AddTokenProvider<PasswordResetTokenProvider>(PasswordResetTokenProvider.ProviderName)
     .AddTokenProvider<InviteTokenProvider>(InviteTokenProvider.ProviderName)
     .AddSignInManager<AppSignInManager>()
@@ -115,7 +116,9 @@ builder.Services.ConfigureApplicationCookie(o =>
     o.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
         ? CookieSecurePolicy.SameAsRequest
         : CookieSecurePolicy.Always;
-    o.Cookie.SameSite = SameSiteMode.Strict;
+    // Lax, não Strict: a volta do certificador (signature/callback) começa no site dele e precisa chegar com a sessão.
+    // POST, PUT e DELETE vindos de outro site continuam sem cookie.
+    o.Cookie.SameSite = SameSiteMode.Lax;
     o.ExpireTimeSpan = TimeSpan.FromMinutes(30);
     o.SlidingExpiration = true;
     o.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = 401; return Task.CompletedTask; };
