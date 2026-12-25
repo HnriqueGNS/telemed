@@ -42,7 +42,9 @@ jobs:
             Revise este pull request. O código do PR já está no diretório atual.
             Escreva tudo em português do Brasil.
 
-            1. Leia a descrição e o diff com `gh pr view` e `gh pr diff`.
+            1. Leia a descrição com `gh pr view ${{ github.event.pull_request.number }} --json title,body,files` e o
+               diff com `gh pr diff ${{ github.event.pull_request.number }}`. Sem o `--json`, o `gh pr view` falha
+               por falta de permissão.
             2. Leia o README e o CLAUDE.md, se existirem, para conhecer as regras do projeto.
             3. Abra os arquivos em volta do que mudou antes de apontar um problema.
 
